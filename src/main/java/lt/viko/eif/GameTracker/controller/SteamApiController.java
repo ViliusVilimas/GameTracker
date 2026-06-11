@@ -1,5 +1,6 @@
 package lt.viko.eif.GameTracker.controller;
 
+import jakarta.ws.rs.GET;
 import lt.viko.eif.GameTracker.service.SteamApiService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ public class SteamApiController {
      * To use this endpoint, you need to pass the Steam ID as a query parameter.
      * For example: http://localhost:8080/api/steam/player?steamId=76561198000000001"
      */
+    @GET
     @GetMapping("/player")
     public ResponseEntity<Object> getPlayerProfile(@RequestParam String steamId) {
         try {

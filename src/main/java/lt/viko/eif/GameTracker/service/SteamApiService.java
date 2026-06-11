@@ -1,37 +1,92 @@
 package lt.viko.eif.GameTracker.service;
 
+import lt.viko.eif.GameTracker.dto.SteamDtos.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class SteamApiService {
 
+    private static final Logger log = LoggerFactory.getLogger(SteamApiService.class);
     private final RestClient restClient;
 
     @Value("${steam.api.key}")
     private String apiKey;
 
     public SteamApiService(@Value("${steam.api.base-url}") String baseUrl) {
-        // We removed the RestClient.Builder from the parameters
-        // and instantiate it directly here instead.
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .build();
     }
 
     /**
-     * Fetches public profile information for a given Steam ID.
+     * Helper logic to handle Steam API errors safely (401s, 403s, etc.)
      */
+    private <T> Optional<T> executeSafe(Supplier<T> clientCall) {
+        try {
+            return Optional.ofNullable(clientCall.get());
+        } catch (RestClientResponseException e) {
+            log.error("Steam API Error: Status {}, Body {}", e.getStatusCode(), e.getResponseBodyAsString());
+            return Optional.empty();
+        } catch (Exception e) {
+            log.error("Unexpected error fetching from Steam API", e);
+            return Optional.empty();
+        }
+    }
 
-    public Object getPlayerSummaries(String steamId) {
-        return restClient.get()
+    // =========================================================================
+    // Fetching Methods (Expecting 64-bit Steam IDs)
+    // =========================================================================
+
+    /**
+     * Fetches public profile summaries for a given 64-bit Steam ID.
+     */
+    public Optional<PlayerSummariesRoot> getPlayerSummaries(String steamId) {
+        return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/ISteamUser/GetPlayerSummaries/v0002/")
                         .queryParam("key", apiKey)
                         .queryParam("steamids", steamId)
                         .build())
                 .retrieve()
-                .body(Object.class); // Spring automatically parses this map/object structure
+                .body(PlayerSummariesRoot.class));
+    }
+
+    /**
+     * Fetches games owned by a player using their 64-bit Steam ID.
+     */
+    public Optional<OwnedGamesRoot> getOwnedGames(String steamId, boolean includeAppInfo, boolean includePlayedFreeGames) {
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/IPlayerService/GetOwnedGames/v0001/")
+                        .queryParam("key", apiKey)
+                        .queryParam("steamid", steamId)
+                        .queryParam("include_appinfo", includeAppInfo ? 1 : 0)
+                        .queryParam("include_played_free_games", includePlayedFreeGames ? 1 : 0)
+                        .build())
+                .retrieve()
+                .body(OwnedGamesRoot.class));
+    }
+
+    /**
+     * Fetches recently played games for a given 64-bit Steam ID.
+     */
+    public Optional<RecentlyPlayedRoot> getRecentlyPlayedGames(String steamId, Integer count) {
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/IPlayerService/GetRecentlyPlayedGames/v0001/")
+                        .queryParam("key", apiKey)
+                        .queryParam("steamid", steamId)
+                        .queryParamIfPresent("count", java.util.Optional.ofNullable(count))
+                        .build())
+                .retrieve()
+                .body(RecentlyPlayedRoot.class));
     }
 }
