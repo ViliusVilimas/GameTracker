@@ -2,6 +2,7 @@ package lt.viko.eif.GameTracker.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import java.util.Map;
 
 public class SteamDtos {
 
@@ -64,5 +65,35 @@ public class SteamDtos {
     public record AchievementPercentage(
             String name,
             double percent
+    ) {}
+
+    public record SteamSpyGameDetailsDto(
+            int appid,
+            String name,
+            String developer,
+            String publisher,
+            String owners,
+            int price,     // Stored in cents (e.g., 999 = $9.99)
+            int initialprice,
+            int discount,
+            int ccu,       // Peak concurrent players yesterday
+            @JsonProperty("average_forever") int averageForever, // Total average playtime in minutes
+            @JsonProperty("median_forever") int medianForever,   // Total median playtime in minutes
+            Map<String, Integer> tags // User tags (e.g., "Action": 1542, "Indie": 842)
+    ) {}
+
+    // --- 2. Genre / Top Lists DTO ---
+    // SteamSpy's bulk endpoints return a dictionary/map where the key is the App ID string
+    // e.g., {"730": { "appid": 730, "name": "CS2", ... }}
+    public record SteamSpyBulkResponse(Map<String, SteamSpySummaryDto> games) {}
+
+    public record SteamSpySummaryDto(
+            int appid,
+            String name,
+            String developer,
+            String publisher,
+            String owners,
+            int price,
+            int ccu
     ) {}
 }
