@@ -89,4 +89,36 @@ public class SteamApiService {
                 .retrieve()
                 .body(RecentlyPlayedRoot.class));
     }
+
+    /**
+     * Fetches the latest news and updates for a specific game application.
+     * @param appId The unique ID of the game (e.g., 440 for Team Fortress 2).
+     * @param count How many news items to pull.
+     * @param maxLength Length limit for the news body description text.
+     */
+    public Optional<AppNewsRoot> getNewsForApp(String appId, Integer count, Integer maxLength) {
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/ISteamNews/GetNewsForApp/v0002/")
+                        .queryParam("appid", appId)
+                        .queryParamIfPresent("count", java.util.Optional.ofNullable(count))
+                        .queryParamIfPresent("maxlength", java.util.Optional.ofNullable(maxLength))
+                        .build())
+                .retrieve()
+                .body(AppNewsRoot.class));
+    }
+
+    /**
+     * Fetches global achievement unlock percentages across all players for a specific game.
+     * @param appId The unique ID of the game.
+     */
+    public Optional<GlobalAchievementsRoot> getGlobalAchievementPercentagesForApp(String appId) {
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/")
+                        .queryParam("gameid", appId)
+                        .build())
+                .retrieve()
+                .body(GlobalAchievementsRoot.class));
+    }
 }

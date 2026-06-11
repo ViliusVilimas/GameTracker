@@ -44,4 +44,25 @@ public class SteamDtos {
             @JsonProperty("playtime_2weeks") int playtime2Weeks,
             @JsonProperty("playtime_forever") int playtimeForever
     ) {}
+    public record AppNewsRoot(AppNewsResponse appnews) {}
+    public record AppNewsResponse(
+            int appid,
+            @JsonProperty("newsitems") List<NewsItem> newsitems
+    ) {}
+    public record NewsItem(
+            String gid,
+            String title,
+            String url,
+            String author,
+            String contents,
+            long date
+    ) {}
+
+    // --- Global Achievement Percentages ---
+    public record GlobalAchievementsRoot(GlobalAchievementsResponse achievementpercentages) {}
+    public record GlobalAchievementsResponse(List<AchievementPercentage> achievements) {}
+    public record AchievementPercentage(
+            String name,
+            double percent
+    ) {}
 }
