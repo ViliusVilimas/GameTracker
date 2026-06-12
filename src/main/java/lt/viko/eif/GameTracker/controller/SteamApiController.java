@@ -7,8 +7,11 @@ import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import lt.viko.eif.GameTracker.dto.SteamDtos;
 import lt.viko.eif.GameTracker.service.SteamApiService;
 import org.springframework.stereotype.Component;
+
+import java.util.Optional;
 
 @Component // Tells Spring to manage this bean so it can inject SteamApiService
 @Path("/api/steam")
@@ -27,17 +30,17 @@ public class SteamApiController {
     @Path("/player")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getPlayerProfile(@QueryParam("steamId") String steamId) {
-        if (steamId == null || steamId.isBlank()) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\": \"Missing or invalid steamId query parameter.\"}")
-                    .build();
-        }
         try {
-            return steamApiService.getPlayerSummaries(steamId)
-                    .map(playerData -> Response.ok(playerData).build())
-                    .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
-                            .entity("{\"error\": \"Player profile not found or is private.\"}")
-                            .build());
+            // Unwrapping the Optional returned by the cacheable service layer
+            Optional<SteamDtos.PlayerSummariesRoot> playerData = steamApiService.getPlayerSummaries(steamId);
+
+            if (playerData.isPresent()) {
+                return Response.ok(playerData.get()).build();
+            } else {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("{\"error\": \"Player summaries could not be obtained from Steam.\"}")
+                        .build();
+            }
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .entity("{\"error\": \"" + e.getMessage() + "\"}")
