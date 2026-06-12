@@ -46,7 +46,7 @@ public class SteamSpyApiController {
     @Produces(MediaType.APPLICATION_JSON)
     public Response getTop100() {
         return steamSpyApiService.getTop100RecentGames()
-                .map(data -> Response.ok(data).build()) // .values() returns just an array of items for cleaner frontend consumption
+                .map(data -> Response.ok(data).build())
                 .orElseGet(() -> Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                         .entity("{\"error\": \"Failed to retrieve global top 100 data.\"}")
                         .build());

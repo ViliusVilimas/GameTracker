@@ -49,7 +49,6 @@ public class SteamSpyApiService {
      */
     public Optional<Map<String, SteamSpySummaryDto>> getTop100RecentGames() {
         try {
-            // Because SteamSpy returns a dynamic JSON Object map, we use ParameterizedTypeReference
             Map<String, SteamSpySummaryDto> response = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/api.php")

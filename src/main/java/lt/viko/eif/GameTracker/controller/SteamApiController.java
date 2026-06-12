@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 public class SteamApiController {
 
     private final SteamApiService steamApiService;
-
     public SteamApiController(SteamApiService steamApiService) {
         this.steamApiService = steamApiService;
     }
@@ -26,14 +25,13 @@ public class SteamApiController {
      */
     @GET
     @Path("/player")
-    @Produces(MediaType.APPLICATION_JSON) // Explicitly sets response type to JSON
-    public Response getPlayerProfile(@QueryParam("steamId") String steamId) { // Changed to JAX-RS @QueryParam
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getPlayerProfile(@QueryParam("steamId") String steamId) {
         if (steamId == null || steamId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error\": \"Missing or invalid steamId query parameter.\"}")
                     .build();
         }
-
         try {
             return steamApiService.getPlayerSummaries(steamId)
                     .map(playerData -> Response.ok(playerData).build())
@@ -58,13 +56,11 @@ public class SteamApiController {
             @QueryParam("steamId") String steamId,
             @QueryParam("includeAppInfo") @DefaultValue("true") boolean includeAppInfo,
             @QueryParam("includeFreeGames") @DefaultValue("false") boolean includeFreeGames) {
-
         if (steamId == null || steamId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error\": \"Missing or invalid steamId query parameter.\"}")
                     .build();
         }
-
         try {
             return steamApiService.getOwnedGames(steamId, includeAppInfo, includeFreeGames)
                     .map(gamesData -> Response.ok(gamesData).build())
@@ -88,13 +84,11 @@ public class SteamApiController {
     public Response getRecentlyPlayedGames(
             @QueryParam("steamId") String steamId,
             @QueryParam("count") Integer count) {
-
         if (steamId == null || steamId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error\": \"Missing or invalid steamId query parameter.\"}")
                     .build();
         }
-
         try {
             return steamApiService.getRecentlyPlayedGames(steamId, count)
                     .map(recentData -> Response.ok(recentData).build())
@@ -125,7 +119,6 @@ public class SteamApiController {
                     .entity("{\"error\": \"Missing or invalid appId query parameter.\"}")
                     .build();
         }
-
         try {
             return steamApiService.getNewsForApp(appId, count, maxLength)
                     .map(newsData -> Response.ok(newsData).build())
@@ -147,7 +140,6 @@ public class SteamApiController {
     @Path("/global-achievements")
     @Produces(MediaType.APPLICATION_JSON)
     public Response getGlobalAchievements(@QueryParam("appId") String appId) {
-
         if (appId == null || appId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error\": \"Missing or invalid appId query parameter.\"}")
