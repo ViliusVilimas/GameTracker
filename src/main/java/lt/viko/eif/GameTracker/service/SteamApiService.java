@@ -2,6 +2,7 @@ package lt.viko.eif.GameTracker.service;
 
 import lt.viko.eif.GameTracker.dto.SteamDtos.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -48,6 +49,7 @@ public class SteamApiService {
     /**
      * Fetches public profile summaries for a given 64-bit Steam ID.
      */
+    @Cacheable("playerSummaries")
     public Optional<PlayerSummariesRoot> getPlayerSummaries(String steamId) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -62,6 +64,7 @@ public class SteamApiService {
     /**
      * Fetches games owned by a player using their 64-bit Steam ID.
      */
+    @Cacheable("ownedGames")
     public Optional<OwnedGamesRoot> getOwnedGames(String steamId, boolean includeAppInfo, boolean includePlayedFreeGames) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -78,6 +81,7 @@ public class SteamApiService {
     /**
      * Fetches recently played games for a given 64-bit Steam ID.
      */
+    @Cacheable("recentlyPlayedGames")
     public Optional<RecentlyPlayedRoot> getRecentlyPlayedGames(String steamId, Integer count) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -96,6 +100,7 @@ public class SteamApiService {
      * @param count How many news items to pull.
      * @param maxLength Length limit for the news body description text.
      */
+    @Cacheable("newsForApp")
     public Optional<AppNewsRoot> getNewsForApp(String appId, Integer count, Integer maxLength) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
@@ -112,6 +117,7 @@ public class SteamApiService {
      * Fetches global achievement unlock percentages across all players for a specific game.
      * @param appId The unique ID of the game.
      */
+    @Cacheable("globalAchievementPercentagesForApp")
     public Optional<GlobalAchievementsRoot> getGlobalAchievementPercentagesForApp(String appId) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
