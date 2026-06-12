@@ -5,11 +5,13 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 @Service
 public class SteamSpyApiService {
@@ -24,25 +26,38 @@ public class SteamSpyApiService {
     }
 
     /**
+     * Helper logic to handle SteamSpy API errors safely (429 Too Many Requests, 500s, etc.)
+     */
+    private <T> Optional<T> executeSafe(Supplier<T> clientCall) {
+        try {
+            return Optional.ofNullable(clientCall.get());
+        } catch (RestClientResponseException e) {
+            log.error("SteamSpy API Error: Status {}, Body {}", e.getStatusCode(), e.getResponseBodyAsString());
+            return Optional.empty();
+        } catch (Exception e) {
+            log.error("Unexpected error fetching from SteamSpy API", e);
+            return Optional.empty();
+        }
+    }
+
+    // =========================================================================
+    // Fetching Methods
+    // =========================================================================
+
+    /**
      * 1. Get detailed statistical information for a single specific game.
      * Use case: Perfect for loading your Game Details page or creating a historical snapshot.
      */
     @Cacheable("gameDetails")
     public Optional<SteamSpyGameDetailsDto> getGameDetails(int appId) {
-        try {
-            SteamSpyGameDetailsDto dto = restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/api.php")
-                            .queryParam("request", "appdetails")
-                            .queryParam("appid", appId)
-                            .build())
-                    .retrieve()
-                    .body(SteamSpyGameDetailsDto.class);
-            return Optional.ofNullable(dto);
-        } catch (Exception e) {
-            log.error("Failed to fetch SteamSpy details for appId: {}", appId, e);
-            return Optional.empty();
-        }
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api.php")
+                        .queryParam("request", "appdetails")
+                        .queryParam("appid", appId)
+                        .build())
+                .retrieve()
+                .body(SteamSpyGameDetailsDto.class));
     }
 
     /**
@@ -51,19 +66,13 @@ public class SteamSpyApiService {
      */
     @Cacheable("top100RecentGames")
     public Optional<Map<String, SteamSpySummaryDto>> getTop100RecentGames() {
-        try {
-            Map<String, SteamSpySummaryDto> response = restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/api.php")
-                            .queryParam("request", "top100in2weeks")
-                            .build())
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<Map<String, SteamSpySummaryDto>>() {});
-            return Optional.ofNullable(response);
-        } catch (Exception e) {
-            log.error("Failed to fetch SteamSpy Top 100 recent list", e);
-            return Optional.empty();
-        }
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api.php")
+                        .queryParam("request", "top100in2weeks")
+                        .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
     }
 
     /**
@@ -72,19 +81,13 @@ public class SteamSpyApiService {
      */
     @Cacheable("gamesForGenre")
     public Optional<Map<String, SteamSpySummaryDto>> getGamesByGenre(String genreName) {
-        try {
-            Map<String, SteamSpySummaryDto> response = restClient.get()
-                    .uri(uriBuilder -> uriBuilder
-                            .path("/api.php")
-                            .queryParam("request", "genre")
-                            .queryParam("genre", genreName)
-                            .build())
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<Map<String, SteamSpySummaryDto>>() {});
-            return Optional.ofNullable(response);
-        } catch (Exception e) {
-            log.error("Failed to fetch SteamSpy games for genre: {}", genreName, e);
-            return Optional.empty();
-        }
+        return executeSafe(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/api.php")
+                        .queryParam("request", "genre")
+                        .queryParam("genre", genreName)
+                        .build())
+                .retrieve()
+                .body(new ParameterizedTypeReference<>() {}));
     }
 }
