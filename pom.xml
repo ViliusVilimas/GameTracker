@@ -64,6 +64,20 @@
 			<version>7.34.3</version>
 			<scope>test</scope>
 		</dependency>
+
+		<!-- MySQL Database Driver -->
+		<dependency>
+			<groupId>com.mysql</groupId>
+			<artifactId>mysql-connector-j</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- Or PostgreSQL if preferred -->
+		<!-- <dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency> -->
 	</dependencies>
 	<build>
 		<plugins>

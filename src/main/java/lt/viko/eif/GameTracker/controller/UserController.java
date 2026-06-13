@@ -1,0 +1,187 @@
+package lt.viko.eif.GameTracker.controller;
+
+import jakarta.ws.rs.*;
+import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
+import lt.viko.eif.GameTracker.dto.*;
+import lt.viko.eif.GameTracker.entity.SteamLogin;
+import lt.viko.eif.GameTracker.service.EnhancedSteamDataService;
+import lt.viko.eif.GameTracker.service.UserAccountService;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Controller for user-related operations
+ */
+@Component
+@Path("/api/users")
+public class UserController {
+
+    private final UserAccountService userAccountService;
+    private final EnhancedSteamDataService enhancedSteamDataService;
+
+    public UserController(UserAccountService userAccountService,
+                         EnhancedSteamDataService enhancedSteamDataService) {
+        this.userAccountService = userAccountService;
+        this.enhancedSteamDataService = enhancedSteamDataService;
+    }
+
+    /**
+     * Create a new user account with steam profile
+     * POST /api/users/register
+     * Body: {"username": "user123", "password": "hashedpass", "steamId": "76561198000000001"}
+     */
+    @POST
+    @Path("/register")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response registerUser(RegisterRequest request) {
+        try {
+            if (request.getUsername() == null || request.getPassword() == null || request.getSteamId() == null) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\": \"Missing required fields: username, password, steamId\"}")
+                    .build();
+            }
+
+            SteamLogin steamLogin = userAccountService.createAccountWithSteamProfile(
+                request.getUsername(),
+                request.getPassword(), // In production, this should already be hashed
+                request.getSteamId()
+            );
+
+            return Response.status(Response.Status.CREATED)
+                .entity("{\"message\": \"User account created successfully\", \"userId\": " + steamLogin.getId() + "}")
+                .build();
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                .build();
+        }
+    }
+
+    /**
+     * Link steam profile to existing account
+     * POST /api/users/{username}/link-steam
+     * Body: {"steamId": "76561198000000001"}
+     */
+    @POST
+    @Path("/{username}/link-steam")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response linkSteamProfile(@PathParam("username") String username, LinkSteamRequest request) {
+        try {
+            if (request.getSteamId() == null) {
+                return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\": \"Missing steamId in request body\"}")
+                    .build();
+            }
+
+            userAccountService.linkSteamProfile(username, request.getSteamId());
+
+            return Response.ok()
+                .entity("{\"message\": \"Steam profile linked successfully\"}")
+                .build();
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                .build();
+        }
+    }
+
+    /**
+     * Get user information (Name, steam profile, friend list)
+     * GET /api/users/{username}
+     */
+    @GET
+    @Path("/{username}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getUserInfo(@PathParam("username") String username) {
+        try {
+            Optional<UserInfoDto> userInfo = enhancedSteamDataService.getUserInfo(username);
+
+            if (userInfo.isPresent()) {
+                return Response.ok(userInfo.get()).build();
+            } else {
+                return Response.status(Response.Status.NOT_FOUND)
+                    .entity("{\"error\": \"User not found or steam profile not linked\"}")
+                    .build();
+            }
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                .build();
+        }
+    }
+
+    /**
+     * Get steam user profile
+     * GET /api/users/steam/{steamId}
+     */
+    @GET
+    @Path("/steam/{steamId}")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getSteamUser(@PathParam("steamId") String steamId) {
+        try {
+            Optional<SteamUserDto> steamUser = enhancedSteamDataService.getSteamUser(steamId);
+
+            if (steamUser.isPresent()) {
+                return Response.ok(steamUser.get()).build();
+            } else {
+                return Response.status(Response.Status.NOT_FOUND)
+                    .entity("{\"error\": \"Steam user not found\"}")
+                    .build();
+            }
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                .build();
+        }
+    }
+
+    /**
+     * Get owned games for a steam user
+     * GET /api/users/steam/{steamId}/games
+     */
+    @GET
+    @Path("/steam/{steamId}/games")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getOwnedGames(@PathParam("steamId") String steamId) {
+        try {
+            List<OwnedGameDto> ownedGames = enhancedSteamDataService.getOwnedGames(steamId);
+
+            return Response.ok(ownedGames).build();
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                .build();
+        }
+    }
+
+    // Request DTOs for POST endpoints
+    public static class RegisterRequest {
+        private String username;
+        private String password;
+        private String steamId;
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
+        public String getSteamId() { return steamId; }
+        public void setSteamId(String steamId) { this.steamId = steamId; }
+    }
+
+    public static class LinkSteamRequest {
+        private String steamId;
+
+        public String getSteamId() { return steamId; }
+        public void setSteamId(String steamId) { this.steamId = steamId; }
+    }
+}

@@ -34,10 +34,6 @@ public class SteamUser {
     private String lastLogin;
 
     @Size(max = 255)
-    @Column(name = "Bio")
-    private String bio;
-
-    @Size(max = 255)
     @NotNull
     @Column(name = "Avatar_URL", nullable = false)
     private String avatarUrl;
@@ -87,14 +83,6 @@ public class SteamUser {
 
     public void setLastLogin(String lastLogin) {
         this.lastLogin = lastLogin;
-    }
-
-    public String getBio() {
-        return bio;
-    }
-
-    public void setBio(String bio) {
-        this.bio = bio;
     }
 
     public String getAvatarUrl() {

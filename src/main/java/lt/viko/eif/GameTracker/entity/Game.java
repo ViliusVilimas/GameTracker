@@ -34,7 +34,7 @@ public class Game {
     private String genre;
 
     @Lob
-    @Column(name = "Description")
+    @Column(name = "description")
     private String description;
 
     @Size(max = 255)
@@ -70,7 +70,7 @@ public class Game {
     private Integer negativeReviews;
 
     @Lob
-    @Column(name = "Tags")
+    @Column(name = "tags")
     private String tags;
 
     public Integer getId() {

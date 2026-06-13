@@ -25,7 +25,6 @@ public class GlobalUserAch {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "Achievement_ID", nullable = false)
     private Achievement achievement;
 

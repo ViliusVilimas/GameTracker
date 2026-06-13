@@ -10,12 +10,11 @@ import org.hibernate.annotations.OnDeleteAction;
 public class GameCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "Game_category_ID", nullable = false)
-    private Integer id;
+    @Column(name = "Game_category_ID", columnDefinition = "int UNSIGNED not null")
+    private Long id;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "Category_ID", nullable = false)
     private Category category;
 
@@ -25,11 +24,11 @@ public class GameCategory {
     @JoinColumn(name = "Game_ID", nullable = false)
     private Game game;
 
-    public Integer getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(Integer id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 @Table(name = "achievements")
 public class Achievement {
     @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "Achievement_ID", nullable = false)
     private Integer id;
 
@@ -18,7 +19,7 @@ public class Achievement {
 
     @NotNull
     @Lob
-    @Column(name = "Description", nullable = false)
+    @Column(name = "description", nullable = false)
     private String description;
 
     public Integer getId() {
