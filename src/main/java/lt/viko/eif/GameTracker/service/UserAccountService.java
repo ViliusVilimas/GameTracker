@@ -11,9 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
-/**
- * Service for managing user account creation and steam profile linking
- */
 @Service
 public class UserAccountService {
 
@@ -22,21 +19,23 @@ public class UserAccountService {
     private final SteamLoginRepository steamLoginRepository;
     private final SteamApiService steamApiService;
     private final DataPersistenceService dataPersistenceService;
+    private final HashingService hashingService; // 1. Inject the new service
 
     public UserAccountService(SteamLoginRepository steamLoginRepository,
-                             SteamApiService steamApiService,
-                             DataPersistenceService dataPersistenceService) {
+                              SteamApiService steamApiService,
+                              DataPersistenceService dataPersistenceService,
+                              HashingService hashingService) { // 2. Add to constructor
         this.steamLoginRepository = steamLoginRepository;
         this.steamApiService = steamApiService;
         this.dataPersistenceService = dataPersistenceService;
+        this.hashingService = hashingService;
     }
 
     /**
      * Create a new user account and link steam profile
-     * This will fetch all relevant steam data and store it in the database
      */
     @Transactional
-    public SteamLogin createAccountWithSteamProfile(String username, String hashedPassword, String steamId64) {
+    public SteamLogin createAccountWithSteamProfile(String username, String rawPassword, String steamId64) {
         try {
             // Check if username already exists
             Optional<SteamLogin> existingLogin = steamLoginRepository.findByName(username);
@@ -46,12 +45,12 @@ public class UserAccountService {
 
             // Fetch player summaries from Steam API
             Optional<SteamDtos.PlayerSummariesRoot> playerSummariesData =
-                steamApiService.getPlayerSummaries(steamId64);
+                    steamApiService.getPlayerSummaries(steamId64);
 
             if (playerSummariesData.isEmpty() ||
-                playerSummariesData.get().response() == null ||
-                playerSummariesData.get().response().players() == null ||
-                playerSummariesData.get().response().players().isEmpty()) {
+                    playerSummariesData.get().response() == null ||
+                    playerSummariesData.get().response().players() == null ||
+                    playerSummariesData.get().response().players().isEmpty()) {
                 throw new RuntimeException("Could not fetch Steam profile data");
             }
 
@@ -64,26 +63,31 @@ public class UserAccountService {
 
             // Fetch and save owned games
             Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
-                steamApiService.getOwnedGames(steamId64, true, false);
+                    steamApiService.getOwnedGames(steamId64, true, false);
 
             if (ownedGamesData.isPresent() &&
-                ownedGamesData.get().response() != null &&
-                ownedGamesData.get().response().games() != null &&
-                !ownedGamesData.get().response().games().isEmpty()) {
+                    ownedGamesData.get().response() != null &&
+                    ownedGamesData.get().response().games() != null &&
+                    !ownedGamesData.get().response().games().isEmpty()) {
 
                 dataPersistenceService.saveOwnedGames(
-                    steamUser,
-                    ownedGamesData.get().response().games()
+                        steamUser,
+                        ownedGamesData.get().response().games()
                 );
                 log.info("Saved {} owned games for user: {}",
-                    ownedGamesData.get().response().games().size(),
-                    steamUser.getUsername());
+                        ownedGamesData.get().response().games().size(),
+                        steamUser.getUsername());
             }
+
+            // Hash the raw password right before saving to DB
+            String hashedPassword = hashingService.hashPassword(rawPassword);
 
             // Create login account and link to steam user
             SteamLogin steamLogin = new SteamLogin();
             steamLogin.setName(username);
-            steamLogin.setHaskedPassword(hashedPassword);
+
+            // Note: If you fix the typo in SteamLogin.java to 'setHashedPassword', update this line too!
+            steamLogin.setHashedPassword(hashedPassword);
             steamLogin.setSteamUser(steamUser);
 
             steamLogin = steamLoginRepository.save(steamLogin);

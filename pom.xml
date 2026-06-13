@@ -64,6 +64,10 @@
 			<version>7.34.3</version>
 			<scope>test</scope>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.security</groupId>
+			<artifactId>spring-security-crypto</artifactId>
+		</dependency>
 
 		<!-- MySQL Database Driver -->
 		<dependency>

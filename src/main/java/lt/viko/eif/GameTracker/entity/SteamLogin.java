@@ -21,8 +21,8 @@ public class SteamLogin {
 
     @Size(max = 255)
     @NotNull
-    @Column(name = "Hasked_password", nullable = false)
-    private String haskedPassword;
+    @Column(name = "Hashed_password", nullable = false)
+    private String hashedPassword;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @OnDelete(action = OnDeleteAction.SET_NULL)
@@ -45,12 +45,12 @@ public class SteamLogin {
         this.name = name;
     }
 
-    public String getHaskedPassword() {
-        return haskedPassword;
+    public String getHashedPassword() {
+        return hashedPassword;
     }
 
-    public void setHaskedPassword(String haskedPassword) {
-        this.haskedPassword = haskedPassword;
+    public void setHashedPassword(String haskedPassword) {
+        this.hashedPassword = haskedPassword;
     }
 
     public SteamUser getSteamUser() {
