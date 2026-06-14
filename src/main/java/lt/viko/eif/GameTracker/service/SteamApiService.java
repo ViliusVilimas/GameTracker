@@ -3,6 +3,7 @@ package lt.viko.eif.GameTracker.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.observation.ObservationFilter;
+import lt.viko.eif.GameTracker.dto.GameAchievementsDto;
 import lt.viko.eif.GameTracker.dto.SteamDtos.*;
 import lt.viko.eif.GameTracker.dto.UserAchievementDto;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +14,9 @@ import org.springframework.web.client.RestClientResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -137,7 +141,10 @@ public class SteamApiService {
 
 
     @Cacheable("userAchievements")
-    public Optional<List<UserAchievementDto>> getUserAchievements(String appId, String steamId) {
+    public Optional<GameAchievementsDto> getUserAchievements(
+            String appId,
+            String steamId,
+            String language) {
         try {
             String response = restClient.get()
                     .uri(uriBuilder -> uriBuilder
@@ -152,10 +159,15 @@ public class SteamApiService {
 
             ObjectMapper mapper = new ObjectMapper();
             JsonNode root = mapper.readTree(response);
-            String schemaResponse = getGameSchema(appId)
+
+            String schemaResponse = getGameSchema(appId, language)
                     .orElseThrow(() -> new RuntimeException("Schema not found"));
 
             JsonNode schemaRoot = mapper.readTree(schemaResponse);
+
+            JsonNode playerAchievements = root
+                    .path("playerstats")
+                    .path("achievements");
 
             JsonNode schemaAchievements = schemaRoot
                     .path("game")
@@ -164,44 +176,56 @@ public class SteamApiService {
 
             List<UserAchievementDto> result = new ArrayList<>();
 
-
-            for (JsonNode achievement : root.path("playerstats").path("achievements")) {
-
-                System.out.println(
-                        achievement.path("apiname").asText()
-                                + " achieved = "
-                                + achievement.path("achieved").asInt()
-                );
-
+            for (JsonNode achievement : playerAchievements) {
                 boolean isAchieved = achievement.path("achieved").asInt() == 1
                         || achievement.path("achieved").asBoolean(false);
 
-                    if (isAchieved) {
+                String apiName = achievement.path("apiname").asText();
 
-                        String apiName = achievement.path("apiname").asText();
+                String displayName = apiName;
+                String description = "";
 
-                        String displayName = apiName;
-                        String description = "";
-
-                        for (JsonNode schemaAchievement : schemaAchievements) {
-                            if (apiName.equals(schemaAchievement.path("name").asText())) {
-                                displayName = schemaAchievement.path("displayName").asText();
-                                description = schemaAchievement.path("description").asText();
-                                break;
-                            }
-                        }
-
-                        result.add(new UserAchievementDto(
-                                displayName,
-                                description,
-                                true
-                        ));
+                for (JsonNode schemaAchievement : schemaAchievements) {
+                    if (apiName.equals(schemaAchievement.path("name").asText())) {
+                        displayName = schemaAchievement.path("displayName").asText(apiName);
+                        description = schemaAchievement.path("description").asText("");
+                        break;
                     }
                 }
 
+                long unlockTime = achievement.path("unlocktime").asLong();
 
+                String unlockDate = unlockTime > 0
+                        ? Instant.ofEpochSecond(unlockTime)
+                        .atZone(ZoneId.systemDefault())
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                        : null;
 
-            return Optional.of(result);
+                result.add(new UserAchievementDto(
+                        displayName,
+                        description,
+                        isAchieved ? 1 : 0,
+                        unlockDate
+                ));
+            }
+
+            int completedAchievements = 0;
+
+            for (UserAchievementDto achievement : result) {
+                if (achievement.getAchieved() == 1) {
+                    completedAchievements++;
+                }
+            }
+
+            GameAchievementsDto dto = new GameAchievementsDto(
+                    appId,
+                    root.path("playerstats").path("gameName").asText("Unknown game"),
+                    result,
+                    playerAchievements.size(),
+                    completedAchievements
+            );
+
+            return Optional.of(dto);
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -209,15 +233,15 @@ public class SteamApiService {
         }
     }
 
-
     @Cacheable("gameSchema")
-    public Optional<String> getGameSchema(String appId) {
+    public Optional<String> getGameSchema(String appId, String language) {
         try {
             String response = restClient.get()
                     .uri(uriBuilder -> uriBuilder
                             .path("/ISteamUserStats/GetSchemaForGame/v2/")
                             .queryParam("appid", appId)
                             .queryParam("key", apiKey)
+                            .queryParam("l", language)
                             .build())
                     .retrieve()
                     .body(String.class);

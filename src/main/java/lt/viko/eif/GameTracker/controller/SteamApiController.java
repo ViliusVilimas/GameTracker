@@ -167,7 +167,8 @@ public class SteamApiController {
     @Produces(MediaType.APPLICATION_JSON)
     public Response getUserAchievements(
             @QueryParam("appId") String appId,
-            @QueryParam("steamId") String steamId) {
+            @QueryParam("steamId") String steamId,
+            @QueryParam("language") @DefaultValue("english") String language) {
 
         if (appId == null || appId.isBlank() ||
                 steamId == null || steamId.isBlank()) {
@@ -176,24 +177,19 @@ public class SteamApiController {
                     .build();
         }
 
-        try {
-            return steamApiService.getUserAchievements(appId, steamId)
-                    .map(data -> Response.ok(data).build())
-                    .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
-                            .entity("{\"error\":\"No achievements returned\"}")
-                            .build());
-        } catch (Exception e) {
-            e.printStackTrace();
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
-                    .build();
-        }
+        return steamApiService.getUserAchievements(appId, steamId, language)
+                .map(data -> Response.ok(data).build())
+                .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
+                        .entity("{\"error\":\"Could not retrieve user achievements\"}")
+                        .build());
     }
 
     @GET
     @Path("/game-schema")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getGameSchema(@QueryParam("appId") String appId) {
+    public Response getGameSchema(
+            @QueryParam("appId") String appId,
+            @QueryParam("language") @DefaultValue("english") String language) {
 
         if (appId == null || appId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
@@ -201,7 +197,7 @@ public class SteamApiController {
                     .build();
         }
 
-        return steamApiService.getGameSchema(appId)
+        return steamApiService.getGameSchema(appId, language)
                 .map(data -> Response.ok(data).build())
                 .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
                         .entity("{\"error\":\"Schema not found\"}")

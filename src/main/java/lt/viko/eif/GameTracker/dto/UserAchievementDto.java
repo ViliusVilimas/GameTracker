@@ -6,14 +6,16 @@ package lt.viko.eif.GameTracker.dto;
 public class UserAchievementDto {
     private String achievementName;
     private String achievementDescription;
-    private boolean achieved;
+    private int achieved;
+    private String unlockDate;
 
     public UserAchievementDto() {}
 
-    public UserAchievementDto(String achievementName, String achievementDescription, boolean achieved) {
+    public UserAchievementDto(String achievementName, String achievementDescription, int achieved, String unlockDate) {
         this.achievementName = achievementName;
         this.achievementDescription = achievementDescription;
         this.achieved = achieved;
+        this.unlockDate = unlockDate;
     }
 
     public String getAchievementName() {
@@ -32,11 +34,19 @@ public class UserAchievementDto {
         this.achievementDescription = achievementDescription;
     }
 
-    public boolean isAchieved() {
+    public int getAchieved() {
         return achieved;
     }
 
-    public void setAchieved(boolean achieved) {
+    public void setAchieved(int achieved) {
         this.achieved = achieved;
+    }
+
+    public String getUnlockDate() {
+        return unlockDate;
+    }
+
+    public void setUnlockDate(String unlockDate) {
+        this.unlockDate = unlockDate;
     }
 }
