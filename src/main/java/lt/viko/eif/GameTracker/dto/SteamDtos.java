@@ -32,13 +32,13 @@ public class SteamDtos {
     // --- Owned Games ---
     public record OwnedGamesRoot(OwnedGamesResponse response) {}
     public record OwnedGamesResponse(
-            @JsonProperty("game_count") int gameCount,
+            @JsonProperty("game_count") Integer gameCount, // FIXED: Changed int to Integer
             List<OwnedGame> games
     ) {}
     public record OwnedGame(
-            int appid,
+            Integer appid, // FIXED: Changed int to Integer
             String name,
-            @JsonProperty("playtime_forever") int playtimeForever,
+            @JsonProperty("playtime_forever") Integer playtimeForever, // FIXED: Changed int to Integer
             @JsonProperty("img_icon_url") String imgIconUrl
     ) {}
 

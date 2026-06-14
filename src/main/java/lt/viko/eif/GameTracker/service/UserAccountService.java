@@ -134,21 +134,20 @@ public class UserAccountService {
             SteamUser steamUser = dataPersistenceService.saveSteamUser(playerData);
             log.info("Saved Steam user: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
 
+            // Process game lists parsing assignments
             Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
                     steamApiService.getOwnedGames(steamId, true, false);
 
             if (ownedGamesData.isPresent() &&
                     ownedGamesData.get().response() != null &&
-                    ownedGamesData.get().response().games() != null &&
+                    ownedGamesData.get().response().games() != null && // Safely checks if the list exists
                     !ownedGamesData.get().response().games().isEmpty()) {
 
                 dataPersistenceService.saveOwnedGames(
                         steamUser,
                         ownedGamesData.get().response().games()
                 );
-                log.info("Saved {} owned games for user: {}",
-                        ownedGamesData.get().response().games().size(),
-                        steamUser.getUsername());
+                log.info("Saved {} owned games mapping data streams.", ownedGamesData.get().response().games().size());
             }
 
             // Link steam user to login
