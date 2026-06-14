@@ -10,7 +10,7 @@ import org.hibernate.annotations.OnDeleteAction;
 public class GameCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @Column(name = "Game_category_ID", columnDefinition = "int UNSIGNED not null")
+    @Column(name = "game_category_id", columnDefinition = "int UNSIGNED not null")
     private Long id;
 
     @NotNull

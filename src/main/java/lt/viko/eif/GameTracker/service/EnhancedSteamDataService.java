@@ -91,7 +91,8 @@ public class EnhancedSteamDataService {
     @Transactional
     public Optional<SteamUserDto> getSteamUser(String steamId64) {
         try {
-            Integer steamId = Integer.parseInt(steamId64);
+            Long steamId = Long.parseLong(steamId64);
+            System.out.println(steamId);
 
             // Check if user exists in database
             Optional<SteamUser> steamUserOpt = steamUserRepository.findById(steamId);
@@ -175,7 +176,7 @@ public class EnhancedSteamDataService {
     @Transactional
     public List<OwnedGameDto> getOwnedGames(String steamId64) {
         try {
-            Integer steamId = Integer.parseInt(steamId64);
+            Long steamId = Long.parseLong(steamId64);
 
             // Ensure steam user exists in database
             if (!dataPersistenceService.steamUserExists(steamId)) {

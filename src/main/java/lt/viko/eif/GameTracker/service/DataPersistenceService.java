@@ -49,9 +49,10 @@ public class DataPersistenceService {
     @Transactional
     public SteamUser saveSteamUser(SteamDtos.PlayerSummary playerData) {
         try {
-            Integer steamId = Integer.parseInt(playerData.steamid());
+            Long steamId = playerData.steamid();
 
-            SteamUser steamUser = steamUserRepository.findById(steamId).orElse(new SteamUser());
+            SteamUser steamUser = steamUserRepository.findById(steamId)
+                    .orElse(new SteamUser());
             steamUser.setId(steamId);
             steamUser.setUsername(playerData.personaname());
             steamUser.setCountry(null); // PlayerSummary doesn't have country info
@@ -188,14 +189,14 @@ public class DataPersistenceService {
     /**
      * Check if steam user exists in database
      */
-    public boolean steamUserExists(Integer steamId) {
+    public boolean steamUserExists(Long steamId) {
         return steamUserRepository.existsById(steamId);
     }
 
     /**
      * Get steam user from database
      */
-    public Optional<SteamUser> getSteamUser(Integer steamId) {
+    public Optional<SteamUser> getSteamUser(Long steamId) {
         return steamUserRepository.findById(steamId);
     }
 

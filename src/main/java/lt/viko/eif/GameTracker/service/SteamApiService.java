@@ -65,14 +65,15 @@ public class SteamApiService {
      * Fetches games owned by a player using their 64-bit Steam ID.
      */
     @Cacheable("ownedGames")
-    public Optional<OwnedGamesRoot> getOwnedGames(String steamId, boolean includeAppInfo, boolean includePlayedFreeGames) {
+    public Optional<OwnedGamesRoot> getOwnedGames(String steamId, boolean includeAppInfo, boolean includeFreeGames) {
         return executeSafe(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder
                         .path("/IPlayerService/GetOwnedGames/v0001/")
                         .queryParam("key", apiKey)
-                        .queryParam("steamid", steamId)
+                        .queryParam("steamid", steamId) // Handled as a clean String query parameter
                         .queryParam("include_appinfo", includeAppInfo ? 1 : 0)
-                        .queryParam("include_played_free_games", includePlayedFreeGames ? 1 : 0)
+                        .queryParam("include_played_free_games", includeFreeGames ? 1 : 0)
+                        .queryParam("format", "json")
                         .build())
                 .retrieve()
                 .body(OwnedGamesRoot.class));

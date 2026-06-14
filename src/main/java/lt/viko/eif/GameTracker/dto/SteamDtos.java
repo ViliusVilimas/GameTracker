@@ -10,7 +10,7 @@ public class SteamDtos {
     public record PlayerSummariesRoot(PlayerSummariesResponse response) {}
     public record PlayerSummariesResponse(List<PlayerSummary> players) {}
     public record PlayerSummary(
-            String steamid,
+            Long steamid,
             String personaname,
             String profileurl,
             String avatar,

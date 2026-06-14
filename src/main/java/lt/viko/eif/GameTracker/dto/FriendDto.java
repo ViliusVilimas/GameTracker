@@ -6,7 +6,7 @@ import java.time.LocalDate;
  * DTO for Friend information sent to front-end
  */
 public class FriendDto {
-    private Integer friendSteamUserId;
+    private Long friendSteamUserId;
     private String friendUsername;
     private String friendAvatarUrl;
     private String relationship;
@@ -14,7 +14,7 @@ public class FriendDto {
 
     public FriendDto() {}
 
-    public FriendDto(Integer friendSteamUserId, String friendUsername, String friendAvatarUrl, 
+    public FriendDto(Long friendSteamUserId, String friendUsername, String friendAvatarUrl,
                      String relationship, LocalDate friendSince) {
         this.friendSteamUserId = friendSteamUserId;
         this.friendUsername = friendUsername;
@@ -23,11 +23,11 @@ public class FriendDto {
         this.friendSince = friendSince;
     }
 
-    public Integer getFriendSteamUserId() {
+    public Long getFriendSteamUserId() {
         return friendSteamUserId;
     }
 
-    public void setFriendSteamUserId(Integer friendSteamUserId) {
+    public void setFriendSteamUserId(Long friendSteamUserId) {
         this.friendSteamUserId = friendSteamUserId;
     }
 

@@ -5,5 +5,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface SteamUserRepository extends JpaRepository<SteamUser, Integer> {
+public interface SteamUserRepository extends JpaRepository<SteamUser, Long> {
 }

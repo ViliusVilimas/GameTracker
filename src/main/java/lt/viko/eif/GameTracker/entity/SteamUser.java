@@ -15,7 +15,7 @@ import java.time.LocalDate;
 public class SteamUser {
     @Id
     @Column(name = "Steam_user_ID", nullable = false)
-    private Integer id;
+    private Long id;
 
     @Size(max = 100)
     @NotNull
@@ -45,11 +45,11 @@ public class SteamUser {
     @Column(name = "Last_logoff")
     private Integer lastLogoff;
 
-    public Integer getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(Integer id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

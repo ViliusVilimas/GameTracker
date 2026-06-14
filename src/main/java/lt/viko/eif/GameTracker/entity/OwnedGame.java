@@ -16,7 +16,6 @@ public class OwnedGame {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "Steam_user_ID", nullable = false)
     private SteamUser steamUser;
 

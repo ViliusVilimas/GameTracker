@@ -7,7 +7,7 @@ import java.time.LocalDate;
  * Contains: username, country, date joined, last_login, avatar_url, community visibility state, last log off
  */
 public class SteamUserDto {
-    private Integer id;
+    private Long id;
     private String username;
     private String country;
     private LocalDate dateJoined;
@@ -18,7 +18,7 @@ public class SteamUserDto {
 
     public SteamUserDto() {}
 
-    public SteamUserDto(Integer id, String username, String country, LocalDate dateJoined, 
+    public SteamUserDto(Long id, String username, String country, LocalDate dateJoined,
                         String lastLogin, String avatarUrl, Integer communityVisibilityState, 
                         Integer lastLogoff) {
         this.id = id;
@@ -31,11 +31,11 @@ public class SteamUserDto {
         this.lastLogoff = lastLogoff;
     }
 
-    public Integer getId() {
+    public Long getId() {
         return id;
     }
 
-    public void setId(Integer id) {
+    public void setId(Long id) {
         this.id = id;
     }
 

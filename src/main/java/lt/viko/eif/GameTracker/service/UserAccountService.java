@@ -105,46 +105,49 @@ public class UserAccountService {
      * Link an existing account to a steam profile
      */
     @Transactional
-    public void linkSteamProfile(String username, String steamId64) {
+    public void linkSteamProfile(String username, String steamId) {
         try {
-            // Find existing login
-            SteamLogin steamLogin = steamLoginRepository.findByName(username)
-                .orElseThrow(() -> new RuntimeException("User account not found"));
+            log.info("Starting Steam linking process for user: {} with Steam ID: {}", username, steamId);
 
-            // Fetch player summaries from Steam API
-            Optional<SteamDtos.PlayerSummariesRoot> playerSummariesData =
-                steamApiService.getPlayerSummaries(steamId64);
-
-            if (playerSummariesData.isEmpty() ||
-                playerSummariesData.get().response() == null ||
-                playerSummariesData.get().response().players() == null ||
-                playerSummariesData.get().response().players().isEmpty()) {
-                throw new RuntimeException("Could not fetch Steam profile data");
+            // Check if user already exists
+            Optional<SteamLogin> existingLogin = steamLoginRepository.findByName(username);
+            if (existingLogin.isEmpty()) {
+                throw new RuntimeException("User account not found: " + username);
             }
 
-            // Get player data
-            SteamDtos.PlayerSummary playerData = playerSummariesData.get().response().players().get(0);
+            SteamLogin steamLogin = existingLogin.get();
+
+            // 1. Pass steamId directly as a String to the API service
+            Optional<SteamDtos.PlayerSummariesRoot> playerSummaryData = steamApiService.getPlayerSummaries(steamId);
+
+            if (playerSummaryData.isEmpty() ||
+                    playerSummaryData.get().response() == null ||
+                    playerSummaryData.get().response().players().isEmpty()) {
+                throw new RuntimeException("Steam profile not found for ID: " + steamId);
+            }
+
+            SteamDtos.PlayerSummary playerData = playerSummaryData.get().response().players().get(0);
 
             // Save steam user to database
             SteamUser steamUser = dataPersistenceService.saveSteamUser(playerData);
             log.info("Saved Steam user: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
 
-            // Fetch and save owned games
+            // 2. Pass steamId as a String here as well
             Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
-                steamApiService.getOwnedGames(steamId64, true, false);
+                    steamApiService.getOwnedGames(steamId, true, false);
 
             if (ownedGamesData.isPresent() &&
-                ownedGamesData.get().response() != null &&
-                ownedGamesData.get().response().games() != null &&
-                !ownedGamesData.get().response().games().isEmpty()) {
+                    ownedGamesData.get().response() != null &&
+                    ownedGamesData.get().response().games() != null &&
+                    !ownedGamesData.get().response().games().isEmpty()) {
 
                 dataPersistenceService.saveOwnedGames(
-                    steamUser,
-                    ownedGamesData.get().response().games()
+                        steamUser,
+                        ownedGamesData.get().response().games()
                 );
                 log.info("Saved {} owned games for user: {}",
-                    ownedGamesData.get().response().games().size(),
-                    steamUser.getUsername());
+                        ownedGamesData.get().response().games().size(),
+                        steamUser.getUsername());
             }
 
             // Link steam user to login

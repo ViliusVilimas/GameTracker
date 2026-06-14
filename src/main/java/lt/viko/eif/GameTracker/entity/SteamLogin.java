@@ -3,8 +3,6 @@ package lt.viko.eif.GameTracker.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "steam_login")
@@ -25,7 +23,6 @@ public class SteamLogin {
     private String hashedPassword;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @OnDelete(action = OnDeleteAction.SET_NULL)
     @JoinColumn(name = "Steam_user_ID")
     private SteamUser steamUser;
 
@@ -49,8 +46,8 @@ public class SteamLogin {
         return hashedPassword;
     }
 
-    public void setHashedPassword(String haskedPassword) {
-        this.hashedPassword = haskedPassword;
+    public void setHashedPassword(String hashedPassword) {
+        this.hashedPassword = hashedPassword;
     }
 
     public SteamUser getSteamUser() {
