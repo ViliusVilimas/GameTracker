@@ -29,36 +29,44 @@ public class UserController {
     }
 
     /**
-     * Create a new user account with steam profile
+     * Create a new user account with or without an accompanying steam ID
      * POST /api/users/register
-     * Body: {"username": "user123", "password": "hashedpass", "steamId": "76561198000000001"}
+     * Body format with Steam: {"username": "u1", "password": "p1", "steamId": "765611..."}
+     * Body format without Steam: {"username": "u1", "password": "p1"}
      */
     @POST
     @Path("/register")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response registerUser(RegisterRequest request) {
-        try {
-            if (request.getUsername() == null || request.getPassword() == null || request.getSteamId() == null) {
-                return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\": \"Missing required fields: username, password, steamId\"}")
+    public Response register(RegisterRequest request) {
+        // MODIFIED: Only username and password parameters are strictly mandatory now
+        if (request.getUsername() == null || request.getUsername().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\": \"Missing mandatory credentials. Username and password fields are required.\"}")
                     .build();
-            }
+        }
 
-            SteamLogin steamLogin = userAccountService.createAccountWithSteamProfile(
-                request.getUsername(),
-                request.getPassword(), // In production, this should already be hashed
-                request.getSteamId()
+        try {
+            // Passes steamId down (which can cleanly be null or empty string now)
+            userAccountService.register(
+                    request.getUsername(),
+                    request.getPassword(),
+                    request.getSteamId()
             );
 
             return Response.status(Response.Status.CREATED)
-                .entity("{\"message\": \"User account created successfully\", \"userId\": " + steamLogin.getId() + "}")
-                .build();
+                    .entity("{\"message\": \"User account registered successfully!\"}")
+                    .build();
 
+        } catch (IllegalArgumentException e) {
+            return Response.status(Response.Status.CONFLICT)
+                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                    .build();
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                .entity("{\"error\": \"" + e.getMessage() + "\"}")
-                .build();
+                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                    .build();
         }
     }
 

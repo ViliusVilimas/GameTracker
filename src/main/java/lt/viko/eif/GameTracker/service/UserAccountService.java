@@ -38,35 +38,46 @@ public class UserAccountService {
      * Create a new user account and link steam profile
      */
     @Transactional
-    public SteamLogin createAccountWithSteamProfile(String username, String rawPassword, String steamId64) {
+    public void register(String username, String password, String steamId) {
+        log.info("Processing registration request for application account: {}", username);
+
+        if (steamLoginRepository.findByName(username).isPresent()) {
+            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
+        }
+
+        // Initialize credentials container
+        SteamLogin steamLogin = new SteamLogin();
+        steamLogin.setName(username);
+        steamLogin.setHashedPassword(hashingService.hashPassword(password));
+
+        // MODIFIED: If steamId is absent, save account immediately and exit
+        if (steamId == null || steamId.isBlank()) {
+            steamLogin.setSteamUser(null); // Explicitly unlinked
+            steamLoginRepository.save(steamLogin);
+            log.info("Successfully registered app user '{}' without a linked Steam profile.", username);
+            return;
+        }
+
+        // Otherwise proceed with the regular Steam API ingestion pipeline
         try {
-            // Check if username already exists
-            Optional<SteamLogin> existingLogin = steamLoginRepository.findByName(username);
-            if (existingLogin.isPresent()) {
-                throw new RuntimeException("Username already exists");
+            log.info("Fetching Steam API profile summary details for profile sequence: {}", steamId);
+            Optional<SteamDtos.PlayerSummariesRoot> playerSummaries = steamApiService.getPlayerSummaries(steamId);
+
+            if (playerSummaries.isEmpty() ||
+                    playerSummaries.get().response() == null ||
+                    playerSummaries.get().response().players().isEmpty()) {
+                throw new IllegalArgumentException("Failed validation check: Steam account ID could not be resolved.");
             }
 
-            // Fetch player summaries from Steam API
-            Optional<SteamDtos.PlayerSummariesRoot> playerSummariesData =
-                    steamApiService.getPlayerSummaries(steamId64);
+            SteamDtos.PlayerSummary playerData = playerSummaries.get().response().players().get(0);
 
-            if (playerSummariesData.isEmpty() ||
-                    playerSummariesData.get().response() == null ||
-                    playerSummariesData.get().response().players() == null ||
-                    playerSummariesData.get().response().players().isEmpty()) {
-                throw new RuntimeException("Could not fetch Steam profile data");
-            }
-
-            // Get player data
-            SteamDtos.PlayerSummary playerData = playerSummariesData.get().response().players().get(0);
-
-            // Save steam user to database
+            // Save steam profile tracking node
             SteamUser steamUser = dataPersistenceService.saveSteamUser(playerData);
-            log.info("Saved Steam user: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
+            log.info("Saved Steam user properties: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
 
-            // Fetch and save owned games
+            // Process game lists parsing assignments
             Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
-                    steamApiService.getOwnedGames(steamId64, true, false);
+                    steamApiService.getOwnedGames(steamId, true, false);
 
             if (ownedGamesData.isPresent() &&
                     ownedGamesData.get().response() != null &&
@@ -77,30 +88,17 @@ public class UserAccountService {
                         steamUser,
                         ownedGamesData.get().response().games()
                 );
-                log.info("Saved {} owned games for user: {}",
-                        ownedGamesData.get().response().games().size(),
-                        steamUser.getUsername());
+                log.info("Saved {} owned games mapping data streams.", ownedGamesData.get().response().games().size());
             }
 
-            // Hash the raw password right before saving to DB
-            String hashedPassword = hashingService.hashPassword(rawPassword);
-
-            // Create login account and link to steam user
-            SteamLogin steamLogin = new SteamLogin();
-            steamLogin.setName(username);
-
-            // Note: If you fix the typo in SteamLogin.java to 'setHashedPassword', update this line too!
-            steamLogin.setHashedPassword(hashedPassword);
+            // Link profile connection
             steamLogin.setSteamUser(steamUser);
-
-            steamLogin = steamLoginRepository.save(steamLogin);
-            log.info("Created user account: {} linked to Steam ID: {}", username, steamUser.getId());
-
-            return steamLogin;
+            steamLoginRepository.save(steamLogin);
+            log.info("Linked populated Steam profile explicitly to user account: {}", username);
 
         } catch (Exception e) {
-            log.error("Error creating account with steam profile for user: {}", username, e);
-            throw new RuntimeException("Failed to create account: " + e.getMessage(), e);
+            log.error("Error evaluating Steam properties initialization context: {}", username, e);
+            throw new RuntimeException("Failed processing profile constraints: " + e.getMessage(), e);
         }
     }
 
