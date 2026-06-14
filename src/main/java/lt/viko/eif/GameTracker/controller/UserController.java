@@ -182,30 +182,34 @@ public class UserController {
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
     public Response login(LoginRequest request) {
-        if (request.getUsername() == null || request.getPassword() == null) {
+        if (request.getUsername() == null || request.getUsername().isBlank() ||
+                request.getPassword() == null || request.getPassword().isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\": \"Missing username or password\"}")
-                            .build();
+                    .entity("{\"error\": \"Username and password are required fields.\"}")
+                    .build();
         }
 
         try {
-            Optional<UserInfoDto> userInfo = userAccountService.login(
+            // Authenticate and fetch full front-end context DTO
+            Optional<UserInfoDto> userInfoOpt = userAccountService.login(
                     request.getUsername(),
                     request.getPassword()
             );
 
-            if (userInfo.isPresent()) {
-                return Response.ok(userInfo.get()).build();
+            if (userInfoOpt.isPresent()) {
+                // Return 200 OK along with the populated UserInfoDto containing Steam info
+                return Response.ok(userInfoOpt.get()).build();
             } else {
+                // Return 401 Unauthorized if bad credentials or account doesn't exist
                 return Response.status(Response.Status.UNAUTHORIZED)
-                        .entity("{\"error\": \"Invalid username or password\"}")
-                                .build();
+                        .entity("{\"error\": \"Invalid username or password.\"}")
+                        .build();
             }
 
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("{\"error\": \"\" + e.getMessage() + \"\"}")
-                            .build();
+                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                    .build();
         }
     }
 
