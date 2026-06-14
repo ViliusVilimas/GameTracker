@@ -164,6 +164,43 @@ public class UserController {
         }
     }
 
+    /**
+     * Authenticate user credentials
+     * POST /api/users/login
+     * Body: {"username": "user123", "password": "mypassword"}
+     */
+    @POST
+    @Path("/login")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response login(LoginRequest request) {
+        if (request.getUsername() == null || request.getPassword() == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\": \"Missing username or password\"}")
+                            .build();
+        }
+
+        try {
+            Optional<UserInfoDto> userInfo = userAccountService.login(
+                    request.getUsername(),
+                    request.getPassword()
+            );
+
+            if (userInfo.isPresent()) {
+                return Response.ok(userInfo.get()).build();
+            } else {
+                return Response.status(Response.Status.UNAUTHORIZED)
+                        .entity("{\"error\": \"Invalid username or password\"}")
+                                .build();
+            }
+
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\": \"\" + e.getMessage() + \"\"}")
+                            .build();
+        }
+    }
+
     // Request DTOs for POST endpoints
     public static class RegisterRequest {
         private String username;
@@ -183,5 +220,14 @@ public class UserController {
 
         public String getSteamId() { return steamId; }
         public void setSteamId(String steamId) { this.steamId = steamId; }
+    }
+    public static class LoginRequest {
+        private String username;
+        private String password;
+
+        public String getUsername() { return username; }
+        public void setUsername(String username) { this.username = username; }
+        public String getPassword() { return password; }
+        public void setPassword(String password) { this.password = password; }
     }
 }

@@ -1,6 +1,7 @@
 package lt.viko.eif.GameTracker.service;
 
 import lt.viko.eif.GameTracker.dto.SteamDtos;
+import lt.viko.eif.GameTracker.dto.UserInfoDto;
 import lt.viko.eif.GameTracker.entity.SteamLogin;
 import lt.viko.eif.GameTracker.entity.SteamUser;
 import lt.viko.eif.GameTracker.repository.SteamLoginRepository;
@@ -19,16 +20,18 @@ public class UserAccountService {
     private final SteamLoginRepository steamLoginRepository;
     private final SteamApiService steamApiService;
     private final DataPersistenceService dataPersistenceService;
-    private final HashingService hashingService; // 1. Inject the new service
+    private final HashingService hashingService;
+    private final EnhancedSteamDataService enhancedSteamDataService;// 1. Inject the new service
 
     public UserAccountService(SteamLoginRepository steamLoginRepository,
                               SteamApiService steamApiService,
                               DataPersistenceService dataPersistenceService,
-                              HashingService hashingService) { // 2. Add to constructor
+                              HashingService hashingService, EnhancedSteamDataService enhancedSteamDataService) { // 2. Add to constructor
         this.steamLoginRepository = steamLoginRepository;
         this.steamApiService = steamApiService;
         this.dataPersistenceService = dataPersistenceService;
         this.hashingService = hashingService;
+        this.enhancedSteamDataService = enhancedSteamDataService;
     }
 
     /**
@@ -159,5 +162,30 @@ public class UserAccountService {
             log.error("Error linking steam profile for user: {}", username, e);
             throw new RuntimeException("Failed to link Steam profile: " + e.getMessage(), e);
         }
+    }
+    @Transactional(readOnly = true)
+    public Optional<UserInfoDto> login(String username, String password) {
+        log.info("Attempting login authentication for user: {}", username);
+
+        // Find account credentials by unique name
+        Optional<SteamLogin> loginOpt = steamLoginRepository.findByName(username);
+        if (loginOpt.isEmpty()) {
+            log.warn("Login failed: Username '{}' not found", username);
+            return Optional.empty();
+        }
+
+        SteamLogin steamLogin = loginOpt.get();
+
+        // Verify password match using BCrypt
+        if (!hashingService.matches(password, steamLogin.getHashedPassword())) {
+            log.warn("Login failed: Incorrect password for user '{}'", username);
+            return Optional.empty();
+        }
+
+        log.info("User '{}' authenticated successfully", username);
+
+        // Re-use your existing service flow to assemble the comprehensive front-end DTO context
+        // (This automatically builds the Steam profile data structures and friend collections)
+        return enhancedSteamDataService.getUserInfo(username);
     }
 }
