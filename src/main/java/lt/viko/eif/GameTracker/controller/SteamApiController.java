@@ -161,4 +161,50 @@ public class SteamApiController {
                     .build();
         }
     }
+
+    @GET
+    @Path("/user-achievements")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getUserAchievements(
+            @QueryParam("appId") String appId,
+            @QueryParam("steamId") String steamId) {
+
+        if (appId == null || appId.isBlank() ||
+                steamId == null || steamId.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Missing appId or steamId\"}")
+                    .build();
+        }
+
+        try {
+            return steamApiService.getUserAchievements(appId, steamId)
+                    .map(data -> Response.ok(data).build())
+                    .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
+                            .entity("{\"error\":\"No achievements returned\"}")
+                            .build());
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\":\"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    @GET
+    @Path("/game-schema")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getGameSchema(@QueryParam("appId") String appId) {
+
+        if (appId == null || appId.isBlank()) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Missing appId\"}")
+                    .build();
+        }
+
+        return steamApiService.getGameSchema(appId)
+                .map(data -> Response.ok(data).build())
+                .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
+                        .entity("{\"error\":\"Schema not found\"}")
+                        .build());
+    }
 }

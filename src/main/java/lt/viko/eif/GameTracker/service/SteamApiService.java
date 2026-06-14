@@ -1,6 +1,10 @@
 package lt.viko.eif.GameTracker.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.observation.ObservationFilter;
 import lt.viko.eif.GameTracker.dto.SteamDtos.*;
+import lt.viko.eif.GameTracker.dto.UserAchievementDto;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -9,6 +13,8 @@ import org.springframework.web.client.RestClientResponseException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -128,4 +134,101 @@ public class SteamApiService {
                 .retrieve()
                 .body(GlobalAchievementsRoot.class));
     }
-}
+
+
+    @Cacheable("userAchievements")
+    public Optional<List<UserAchievementDto>> getUserAchievements(String appId, String steamId) {
+        try {
+            String response = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/ISteamUserStats/GetPlayerAchievements/v0001/")
+                            .queryParam("appid", appId)
+                            .queryParam("steamid", steamId)
+                            .queryParam("key", apiKey)
+                            .queryParam("format", "json")
+                            .build())
+                    .retrieve()
+                    .body(String.class);
+
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode root = mapper.readTree(response);
+            String schemaResponse = getGameSchema(appId)
+                    .orElseThrow(() -> new RuntimeException("Schema not found"));
+
+            JsonNode schemaRoot = mapper.readTree(schemaResponse);
+
+            JsonNode schemaAchievements = schemaRoot
+                    .path("game")
+                    .path("availableGameStats")
+                    .path("achievements");
+
+            List<UserAchievementDto> result = new ArrayList<>();
+
+
+            for (JsonNode achievement : root.path("playerstats").path("achievements")) {
+
+                System.out.println(
+                        achievement.path("apiname").asText()
+                                + " achieved = "
+                                + achievement.path("achieved").asInt()
+                );
+
+                boolean isAchieved = achievement.path("achieved").asInt() == 1
+                        || achievement.path("achieved").asBoolean(false);
+
+                    if (isAchieved) {
+
+                        String apiName = achievement.path("apiname").asText();
+
+                        String displayName = apiName;
+                        String description = "";
+
+                        for (JsonNode schemaAchievement : schemaAchievements) {
+                            if (apiName.equals(schemaAchievement.path("name").asText())) {
+                                displayName = schemaAchievement.path("displayName").asText();
+                                description = schemaAchievement.path("description").asText();
+                                break;
+                            }
+                        }
+
+                        result.add(new UserAchievementDto(
+                                displayName,
+                                description,
+                                true
+                        ));
+                    }
+                }
+
+
+
+            return Optional.of(result);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Optional.empty();
+        }
+    }
+
+
+    @Cacheable("gameSchema")
+    public Optional<String> getGameSchema(String appId) {
+        try {
+            String response = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/ISteamUserStats/GetSchemaForGame/v2/")
+                            .queryParam("appid", appId)
+                            .queryParam("key", apiKey)
+                            .build())
+                    .retrieve()
+                    .body(String.class);
+
+            return Optional.of(response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return Optional.empty();
+        }
+    }
+    }
+
+
