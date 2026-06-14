@@ -49,7 +49,7 @@ public class DataPersistenceService {
     @Transactional
     public SteamUser saveSteamUser(SteamDtos.PlayerSummary playerData) {
         try {
-            Long steamId = playerData.steamid();
+            Long steamId = Long.parseLong(playerData.steamid());
 
             SteamUser steamUser = steamUserRepository.findById(steamId)
                     .orElse(new SteamUser());
