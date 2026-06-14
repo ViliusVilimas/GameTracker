@@ -135,7 +135,7 @@ public class UserController {
     @Produces(MediaType.APPLICATION_JSON)
     public Response getSteamUser(@PathParam("steamId") String steamId) {
         try {
-            Optional<SteamUserDto> steamUser = enhancedSteamDataService.getSteamUser(steamId);
+            Optional<SteamDtos.SteamUserDto> steamUser = enhancedSteamDataService.getSteamUser(steamId);
 
             if (steamUser.isPresent()) {
                 return Response.ok(steamUser.get()).build();
@@ -206,6 +206,28 @@ public class UserController {
                         .build();
             }
 
+        } catch (Exception e) {
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
+                    .build();
+        }
+    }
+
+    @GET
+    @Path("/{username}/profile")
+    @Produces(MediaType.APPLICATION_JSON)
+    public Response getUserProfile(@PathParam("username") String username) {
+        try {
+            // Update method calls to expect the nested record definition
+            Optional<UserInfoDto> profile = enhancedSteamDataService.getUserInfo(username);
+
+            if (profile.isPresent()) {
+                return Response.ok(profile.get()).build();
+            } else {
+                return Response.status(Response.Status.NOT_FOUND)
+                        .entity("{\"error\": \"User profile not found\"}")
+                        .build();
+            }
         } catch (Exception e) {
             return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
                     .entity("{\"error\": \"" + e.getMessage() + "\"}")

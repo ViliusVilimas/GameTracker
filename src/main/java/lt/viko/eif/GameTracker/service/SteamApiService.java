@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.observation.ObservationFilter;
 import lt.viko.eif.GameTracker.dto.GameAchievementsDto;
+import lt.viko.eif.GameTracker.dto.SteamDtos;
 import lt.viko.eif.GameTracker.dto.SteamDtos.*;
 import lt.viko.eif.GameTracker.dto.UserAchievementDto;
 import org.springframework.beans.factory.annotation.Value;
@@ -59,16 +60,25 @@ public class SteamApiService {
     /**
      * Fetches public profile summaries for a given 64-bit Steam ID.
      */
-    @Cacheable("playerSummaries")
-    public Optional<PlayerSummariesRoot> getPlayerSummaries(String steamId) {
-        return executeSafe(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/ISteamUser/GetPlayerSummaries/v0002/")
-                        .queryParam("key", apiKey)
-                        .queryParam("steamids", steamId)
-                        .build())
-                .retrieve()
-                .body(PlayerSummariesRoot.class));
+    public Optional<SteamDtos.SteamUserDto> getPlayerSummaries(String steamId) {
+        try {
+            SteamDtos.PlayerSummariesRoot root = restClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/ISteamUser/GetPlayerSummaries/v2/")
+                            .queryParam("key", apiKey)
+                            .queryParam("steamids", steamId)
+                            .build())
+                    .retrieve()
+                    .body(SteamDtos.PlayerSummariesRoot.class);
+
+            if (root != null && root.response() != null && !root.response().players().isEmpty()) {
+                return Optional.of(root.response().players().get(0));
+            }
+            return Optional.empty();
+        } catch (Exception e) {
+            log.error("Failed fetching player summary for ID: {}", steamId, e);
+            return Optional.empty();
+        }
     }
 
     /**
@@ -111,18 +121,18 @@ public class SteamApiService {
      * @param count How many news items to pull.
      * @param maxLength Length limit for the news body description text.
      */
-    @Cacheable("newsForApp")
-    public Optional<AppNewsRoot> getNewsForApp(String appId, Integer count, Integer maxLength) {
-        return executeSafe(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/ISteamNews/GetNewsForApp/v0002/")
-                        .queryParam("appid", appId)
-                        .queryParamIfPresent("count", java.util.Optional.ofNullable(count))
-                        .queryParamIfPresent("maxlength", java.util.Optional.ofNullable(maxLength))
-                        .build())
-                .retrieve()
-                .body(AppNewsRoot.class));
-    }
+//    @Cacheable("newsForApp")
+//    public Optional<AppNewsRoot> getNewsForApp(String appId, Integer count, Integer maxLength) {
+//        return executeSafe(() -> restClient.get()
+//                .uri(uriBuilder -> uriBuilder
+//                        .path("/ISteamNews/GetNewsForApp/v0002/")
+//                        .queryParam("appid", appId)
+//                        .queryParamIfPresent("count", java.util.Optional.ofNullable(count))
+//                        .queryParamIfPresent("maxlength", java.util.Optional.ofNullable(maxLength))
+//                        .build())
+//                .retrieve()
+//                .body(AppNewsRoot.class));
+//    }
 
     /**
      * Fetches global achievement unlock percentages across all players for a specific game.

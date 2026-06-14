@@ -13,10 +13,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * Enhanced service that checks database first before calling APIs
- * and returns DTOs formatted for front-end
- */
 @Service
 public class EnhancedSteamDataService {
 
@@ -33,14 +29,14 @@ public class EnhancedSteamDataService {
     private final SteamLoginRepository steamLoginRepository;
 
     public EnhancedSteamDataService(SteamApiService steamApiService,
-                                   SteamSpyApiService steamSpyApiService,
-                                   DataPersistenceService dataPersistenceService,
-                                   SteamUserRepository steamUserRepository,
-                                   GameRepository gameRepository,
-                                   OwnedGameRepository ownedGameRepository,
-                                   FriendRepository friendRepository,
-                                   GlobalUserAchRepository globalUserAchRepository,
-                                   SteamLoginRepository steamLoginRepository) {
+                                    SteamSpyApiService steamSpyApiService,
+                                    DataPersistenceService dataPersistenceService,
+                                    SteamUserRepository steamUserRepository,
+                                    GameRepository gameRepository,
+                                    OwnedGameRepository ownedGameRepository,
+                                    FriendRepository friendRepository,
+                                    GlobalUserAchRepository globalUserAchRepository,
+                                    SteamLoginRepository steamLoginRepository) {
         this.steamApiService = steamApiService;
         this.steamSpyApiService = steamSpyApiService;
         this.dataPersistenceService = dataPersistenceService;
@@ -58,7 +54,6 @@ public class EnhancedSteamDataService {
     @Transactional
     public Optional<UserInfoDto> getUserInfo(String username) {
         try {
-            // Find login by username
             Optional<SteamLogin> loginOpt = steamLoginRepository.findByName(username);
             if (loginOpt.isEmpty() || loginOpt.get().getSteamUser() == null) {
                 log.warn("User not found or steam profile not linked: {}", username);
@@ -67,15 +62,15 @@ public class EnhancedSteamDataService {
 
             SteamUser steamUser = loginOpt.get().getSteamUser();
 
-            // Convert steam user to DTO
-            SteamUserDto steamUserDto = convertToSteamUserDto(steamUser);
+            // Convert using our record mapper
+            SteamDtos.SteamUserDto steamUserDto = convertToSteamUserDto(steamUser);
 
-            // Get friend list
             List<Friend> friends = friendRepository.findBySteamUserA(steamUser);
             List<FriendDto> friendDtos = friends.stream()
-                .map(this::convertToFriendDto)
-                .collect(Collectors.toList());
+                    .map(this::convertToFriendDto)
+                    .collect(Collectors.toList());
 
+            // UserInfoDto must accept SteamDtos.SteamUserDto in its constructor
             UserInfoDto userInfo = new UserInfoDto(username, steamUserDto, friendDtos);
             return Optional.of(userInfo);
 
@@ -89,29 +84,27 @@ public class EnhancedSteamDataService {
      * Get steam user data - checks database first, then fetches from API if not found
      */
     @Transactional
-    public Optional<SteamUserDto> getSteamUser(String steamId64) {
+    public Optional<SteamDtos.SteamUserDto> getSteamUser(String steamId64) {
         try {
             Long steamId = Long.parseLong(steamId64);
-            System.out.println(steamId);
 
-            // Check if user exists in database
             Optional<SteamUser> steamUserOpt = steamUserRepository.findById(steamId);
-            
+
             if (steamUserOpt.isPresent()) {
                 log.info("Steam user found in database: {}", steamId);
                 return Optional.of(convertToSteamUserDto(steamUserOpt.get()));
             }
 
-            // Not in database, fetch from API and save
             log.info("Steam user not in database, fetching from API: {}", steamId64);
-            Optional<SteamDtos.PlayerSummariesRoot> apiData = steamApiService.getPlayerSummaries(steamId64);
 
-            if (apiData.isPresent() &&
-                apiData.get().response() != null &&
-                apiData.get().response().players() != null &&
-                !apiData.get().response().players().isEmpty()) {
+            // 1. Correctly expect Optional<SteamUserDto> from the service
+            Optional<SteamDtos.SteamUserDto> apiDataOpt = steamApiService.getPlayerSummaries(steamId64);
 
-                SteamDtos.PlayerSummary playerData = apiData.get().response().players().get(0);
+            if (apiDataOpt.isPresent()) {
+                // 2. Extract the SteamUserDto directly
+                SteamDtos.SteamUserDto playerData = apiDataOpt.get();
+
+                // 3. Persist into DB entity
                 SteamUser savedUser = dataPersistenceService.saveSteamUser(playerData);
 
                 return Optional.of(convertToSteamUserDto(savedUser));
@@ -131,34 +124,30 @@ public class EnhancedSteamDataService {
     @Transactional
     public Optional<GameDto> getGame(Integer appId) {
         try {
-            // Check if game exists in database
             Optional<Game> gameOpt = gameRepository.findById(appId);
-            
             if (gameOpt.isPresent()) {
                 log.info("Game found in database: {}", appId);
                 return Optional.of(convertToGameDto(gameOpt.get()));
             }
 
-            // Not in database, fetch from SteamSpy API and save
             log.info("Game not in database, fetching from SteamSpy API: {}", appId);
             Optional<SteamDtos.SteamSpyGameDetailsDto> apiData = steamSpyApiService.getGameDetails(appId);
-            
+
             if (apiData.isPresent()) {
                 Game savedGame = dataPersistenceService.saveGame(appId, apiData.get());
-                
-                // Also fetch and save global achievements
+
                 Optional<SteamDtos.GlobalAchievementsRoot> achData =
-                    steamApiService.getGlobalAchievementPercentagesForApp(String.valueOf(appId));
+                        steamApiService.getGlobalAchievementPercentagesForApp(String.valueOf(appId));
 
                 if (achData.isPresent() &&
-                    achData.get().achievementpercentages() != null &&
-                    achData.get().achievementpercentages().achievements() != null) {
+                        achData.get().achievementpercentages() != null &&
+                        achData.get().achievementpercentages().achievements() != null) {
                     dataPersistenceService.saveGlobalAchievements(
-                        appId,
-                        achData.get().achievementpercentages().achievements()
+                            appId,
+                            achData.get().achievementpercentages().achievements()
                     );
                 }
-                
+
                 return Optional.of(convertToGameDto(savedGame));
             }
 
@@ -178,9 +167,7 @@ public class EnhancedSteamDataService {
         try {
             Long steamId = Long.parseLong(steamId64);
 
-            // Ensure steam user exists in database
             if (!dataPersistenceService.steamUserExists(steamId)) {
-                // Fetch and save steam user first
                 getSteamUser(steamId64);
             }
 
@@ -192,26 +179,25 @@ public class EnhancedSteamDataService {
             SteamUser steamUser = steamUserOpt.get();
             List<OwnedGame> ownedGames = ownedGameRepository.findBySteamUser(steamUser);
 
-            // If no owned games in database, fetch from API
             if (ownedGames.isEmpty()) {
                 log.info("No owned games in database, fetching from API for steam user: {}", steamId64);
                 Optional<SteamDtos.OwnedGamesRoot> apiData =
-                    steamApiService.getOwnedGames(steamId64, true, false);
+                        steamApiService.getOwnedGames(steamId64, true, false);
 
                 if (apiData.isPresent() &&
-                    apiData.get().response() != null &&
-                    apiData.get().response().games() != null) {
+                        apiData.get().response() != null &&
+                        apiData.get().response().games() != null) {
                     dataPersistenceService.saveOwnedGames(
-                        steamUser,
-                        apiData.get().response().games()
+                            steamUser,
+                            apiData.get().response().games()
                     );
                     ownedGames = ownedGameRepository.findBySteamUser(steamUser);
                 }
             }
 
             return ownedGames.stream()
-                .map(this::convertToOwnedGameDto)
-                .collect(Collectors.toList());
+                    .map(this::convertToOwnedGameDto)
+                    .collect(Collectors.toList());
 
         } catch (Exception e) {
             log.error("Error getting owned games for: {}", steamId64, e);
@@ -221,27 +207,34 @@ public class EnhancedSteamDataService {
 
     // ===== DTO Conversion Methods =====
 
-    private SteamUserDto convertToSteamUserDto(SteamUser steamUser) {
-        return new SteamUserDto(
-            steamUser.getId(),
-            steamUser.getUsername(),
-            steamUser.getCountry(),
-            steamUser.getDateJoined(),
-            steamUser.getLastLogin(),
-            steamUser.getAvatarUrl(),
-            steamUser.getCommunityVisibilityState(),
-            steamUser.getLastLogoff()
+    private SteamDtos.SteamUserDto convertToSteamUserDto(SteamUser user) {
+        // String steamid
+        String steamIdStr = String.valueOf(user.getId());
+
+        return new SteamDtos.SteamUserDto(
+                steamIdStr,                            // steamid
+                user.getUsername(),                    // personaname
+                null,                                  // profileurl
+                user.getAvatarUrl(),                   // avatar
+                null,                                  // avatarmedium
+                user.getAvatarUrl(),                   // avatarfull
+                0,                                     // personastate (int)
+                user.getCommunityVisibilityState() != null ? user.getCommunityVisibilityState() : 1, // communityvisibilitystate (int)
+                user.getCountry(),                     // country
+                user.getDateJoined(),                  // dateJoined (LocalDate)
+                user.getLastLogin(),                   // lastLogin
+                user.getLastLogoff()                   // lastLogoff (Integer)
         );
     }
 
     private FriendDto convertToFriendDto(Friend friend) {
         SteamUser friendUser = friend.getSteamUserB();
         return new FriendDto(
-            friendUser.getId(),
-            friendUser.getUsername(),
-            friendUser.getAvatarUrl(),
-            friend.getRelationship(),
-            friend.getFriendSince()
+                friendUser.getId(),
+                friendUser.getUsername(),
+                friendUser.getAvatarUrl(),
+                friend.getRelationship(),
+                friend.getFriendSince()
         );
     }
 
@@ -264,18 +257,15 @@ public class EnhancedSteamDataService {
         dto.setNegativeReviews(game.getNegativeReviews());
         dto.setTags(game.getTags());
 
-        // Get global achievements
         List<GlobalUserAch> globalAchs = globalUserAchRepository.findByGame(game);
         List<GlobalAchievementDto> globalAchDtos = globalAchs.stream()
-            .map(ga -> new GlobalAchievementDto(
-                ga.getAchievement().getTitle(),
-                ga.getAchievement().getDescription(),
-                ga.getPercent()
-            ))
-            .collect(Collectors.toList());
+                .map(ga -> new GlobalAchievementDto(
+                        ga.getAchievement().getTitle(),
+                        ga.getAchievement().getDescription(),
+                        ga.getPercent()
+                ))
+                .collect(Collectors.toList());
         dto.setGlobalAchievements(globalAchDtos);
-
-        // Categories would need to be fetched from GameCategory table
         dto.setCategories(new ArrayList<>());
 
         return dto;
@@ -290,7 +280,7 @@ public class EnhancedSteamDataService {
         dto.setImgLogoUrl(game.getImgLogoUrl());
         dto.setPlaytime2weeks(ownedGame.getPlaytime2weeks());
         dto.setPlaytimeForever(ownedGame.getPlaytimeForever());
-        dto.setUserAchievements(new ArrayList<>()); // Would need SteamUserAchievement entity
+        dto.setUserAchievements(new ArrayList<>());
         return dto;
     }
 }

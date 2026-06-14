@@ -1,6 +1,7 @@
 package lt.viko.eif.GameTracker.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -8,16 +9,24 @@ public class SteamDtos {
 
     // --- Player Summaries ---
     public record PlayerSummariesRoot(PlayerSummariesResponse response) {}
-    public record PlayerSummariesResponse(List<PlayerSummary> players) {}
-    public record PlayerSummary(
-            String steamid,
+
+    // Updated to use the unified SteamUserDto record name instead of PlayerSummary
+    public record PlayerSummariesResponse(List<SteamUserDto> players) {}
+
+    // Unified Record: combines Steam API fields with your custom frontend fields
+    public record SteamUserDto(
+            String steamid, // Kept explicitly as String
             String personaname,
             String profileurl,
             String avatar,
             String avatarmedium,
             String avatarfull,
             int personastate,
-            int communityvisibilitystate
+            int communityvisibilitystate,
+            String country,
+            LocalDate dateJoined,
+            String lastLogin,
+            Integer lastLogoff
     ) {}
 
     // --- Owned Games ---
@@ -42,21 +51,9 @@ public class SteamDtos {
     public record RecentlyPlayedGame(
             int appid,
             String name,
-            @JsonProperty("playtime_2weeks") int playtime2Weeks,
-            @JsonProperty("playtime_forever") int playtimeForever
-    ) {}
-    public record AppNewsRoot(AppNewsResponse appnews) {}
-    public record AppNewsResponse(
-            int appid,
-            @JsonProperty("newsitems") List<NewsItem> newsitems
-    ) {}
-    public record NewsItem(
-            String gid,
-            String title,
-            String url,
-            String author,
-            String contents,
-            long date
+            @JsonProperty("playtime_2weeks") int playtime2weeks,
+            @JsonProperty("playtime_forever") int playtimeForever,
+            @JsonProperty("img_icon_url") String imgIconUrl
     ) {}
 
     // --- Global Achievement Percentages ---
@@ -68,23 +65,21 @@ public class SteamDtos {
     ) {}
 
     public record SteamSpyGameDetailsDto(
-            int appid,
+            String appid,
             String name,
             String developer,
             String publisher,
             String owners,
-            int price,     // Stored in cents (e.g., 999 = $9.99)
+            int price,
             int initialprice,
             int discount,
-            int ccu,       // Peak concurrent players yesterday
-            @JsonProperty("average_forever") int averageForever, // Total average playtime in minutes
-            @JsonProperty("median_forever") int medianForever,   // Total median playtime in minutes
-            Map<String, Integer> tags // User tags (e.g., "Action": 1542, "Indie": 842)
+            int ccu,
+            @JsonProperty("average_forever") int averageForever,
+            @JsonProperty("median_forever") int medianForever,
+            Map<String, Integer> tags
     ) {}
 
-    // --- 2. Genre / Top Lists DTO ---
-    // SteamSpy's bulk endpoints return a dictionary/map where the key is the App ID string
-    // e.g., {"730": { "appid": 730, "name": "CS2", ... }}
+    // --- Genre / Top Lists DTO ---
     public record SteamSpyBulkResponse(Map<String, SteamSpySummaryDto> games) {}
 
     public record SteamSpySummaryDto(
@@ -94,6 +89,10 @@ public class SteamDtos {
             String publisher,
             String owners,
             int price,
-            int ccu
+            int initialprice,
+            int discount,
+            int ccu,
+            @JsonProperty("average_forever") int averageForever,
+            @JsonProperty("median_forever") int medianForever
     ) {}
 }
