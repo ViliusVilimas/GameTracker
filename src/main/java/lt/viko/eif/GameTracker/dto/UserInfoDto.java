@@ -8,12 +8,12 @@ import java.util.List;
  */
 public class UserInfoDto {
     private String name;
-    private SteamUserDto steamProfile;
+    private SteamDtos.SteamUserDto steamProfile;
     private List<FriendDto> friendList;
 
     public UserInfoDto() {}
 
-    public UserInfoDto(String name, SteamUserDto steamProfile, List<FriendDto> friendList) {
+    public UserInfoDto(String name, SteamDtos.SteamUserDto steamProfile, List<FriendDto> friendList) {
         this.name = name;
         this.steamProfile = steamProfile;
         this.friendList = friendList;
@@ -27,11 +27,11 @@ public class UserInfoDto {
         this.name = name;
     }
 
-    public SteamUserDto getSteamProfile() {
+    public SteamDtos.SteamUserDto getSteamProfile() {
         return steamProfile;
     }
 
-    public void setSteamProfile(SteamUserDto steamProfile) {
+    public void setSteamProfile(SteamDtos.SteamUserDto steamProfile) {
         this.steamProfile = steamProfile;
     }
 

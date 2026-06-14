@@ -47,7 +47,7 @@ public class DataPersistenceService {
      * Save or update Steam user from API data
      */
     @Transactional
-    public SteamUser saveSteamUser(SteamDtos.PlayerSummary playerData) {
+    public SteamUser saveSteamUser(SteamDtos.SteamUserDto playerData) { // Fixed: Changed type declaration here
         try {
             Long steamId = Long.parseLong(playerData.steamid());
 
@@ -55,7 +55,12 @@ public class DataPersistenceService {
                     .orElse(new SteamUser());
             steamUser.setId(steamId);
             steamUser.setUsername(playerData.personaname());
-            steamUser.setCountry(null); // PlayerSummary doesn't have country info
+
+            // Populating extra data fields that are now present on the combined record DTO
+            steamUser.setCountry(playerData.country());
+            steamUser.setDateJoined(playerData.dateJoined());
+            steamUser.setLastLogin(playerData.lastLogin());
+            steamUser.setLastLogoff(playerData.lastLogoff());
 
             steamUser.setAvatarUrl(playerData.avatarfull());
             steamUser.setCommunityVisibilityState(playerData.communityvisibilitystate());

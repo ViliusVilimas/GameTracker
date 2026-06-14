@@ -31,8 +31,8 @@ public class SteamApiController {
     @Produces(MediaType.APPLICATION_JSON)
     public Response getPlayerProfile(@QueryParam("steamId") String steamId) {
         try {
-            // Unwrapping the Optional returned by the cacheable service layer
-            Optional<SteamDtos.PlayerSummariesRoot> playerData = steamApiService.getPlayerSummaries(steamId);
+            // FIXED: Expect Optional<SteamUserDto> matching the SteamApiService return type
+            Optional<SteamDtos.SteamUserDto> playerData = steamApiService.getPlayerSummaries(steamId);
 
             if (playerData.isPresent()) {
                 return Response.ok(playerData.get()).build();
@@ -109,31 +109,31 @@ public class SteamApiController {
      * Fetch news for a specific game application.
      * URL Example: http://localhost:8080/api/steam/game-news?appId=440&count=3&maxLength=300
      */
-    @GET
-    @Path("/game-news")
-    @Produces(MediaType.APPLICATION_JSON) // Explicitly sets response type to JSON
-    public Response getGameNews(
-            @QueryParam("appId") String appId,
-            @QueryParam("count") Integer count,
-            @QueryParam("maxLength") Integer maxLength) {
-
-        if (appId == null || appId.isBlank()) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity("{\"error\": \"Missing or invalid appId query parameter.\"}")
-                    .build();
-        }
-        try {
-            return steamApiService.getNewsForApp(appId, count, maxLength)
-                    .map(newsData -> Response.ok(newsData).build())
-                    .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
-                            .entity("{\"error\": \"Could not retrieve news for the specified game.\"}")
-                            .build());
-        } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
-                    .build();
-        }
-    }
+//    @GET
+//    @Path("/game-news")
+//    @Produces(MediaType.APPLICATION_JSON) // Explicitly sets response type to JSON
+//    public Response getGameNews(
+//            @QueryParam("appId") String appId,
+//            @QueryParam("count") Integer count,
+//            @QueryParam("maxLength") Integer maxLength) {
+//
+//        if (appId == null || appId.isBlank()) {
+//            return Response.status(Response.Status.BAD_REQUEST)
+//                    .entity("{\"error\": \"Missing or invalid appId query parameter.\"}")
+//                    .build();
+//        }
+//        try {
+//            return steamApiService.getNewsForApp(appId, count, maxLength)
+//                    .map(newsData -> Response.ok(newsData).build())
+//                    .orElseGet(() -> Response.status(Response.Status.NOT_FOUND)
+//                            .entity("{\"error\": \"Could not retrieve news for the specified game.\"}")
+//                            .build());
+//        } catch (Exception e) {
+//            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
+//                    .entity("{\"error\": \"" + e.getMessage() + "\"}")
+//                    .build();
+//        }
+//    }
 
     /**
      * Fetch global achievement unlock percentages for a game.
