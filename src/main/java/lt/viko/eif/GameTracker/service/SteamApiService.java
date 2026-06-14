@@ -237,8 +237,17 @@ public class SteamApiService {
 
             return Optional.of(dto);
 
+        } catch (RestClientResponseException e) {
+            // Handle Steam's 400 Bad Request payload gracefully when a game has no stats or achievements configured
+            String responseBody = e.getResponseBodyAsString();
+            if (e.getStatusCode().value() == 400 && responseBody != null && responseBody.contains("Requested app has no stats")) {
+                log.warn("Steam API: AppId {} has no stats or achievements configured on Steam servers.", appId);
+            } else {
+                log.error("Steam API HTTP Error for AppId {}: Status {}, Body {}", appId, e.getStatusCode(), responseBody);
+            }
+            return Optional.empty();
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Unexpected error processing achievements for AppId {}", appId, e);
             return Optional.empty();
         }
     }
