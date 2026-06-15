@@ -56,10 +56,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         try {
             Long steamId = Long.parseLong(playerData.steamid());
             SteamUser steamUser = steamUserRepository.findById(steamId).orElse(new SteamUser());
+
             steamUser.setId(steamId);
             steamUser.setUsername(playerData.personaname());
             steamUser.setLastLogoff(playerData.lastLogoff());
             steamUser.setCommunityVisibilityState(playerData.communityvisibilitystate());
+
+            // ---> THE MISSING MAPPING LINE <---
+            steamUser.setAvatarUrl(playerData.avatarfull());
 
             return steamUserRepository.save(steamUser);
         } catch (Exception e) {
