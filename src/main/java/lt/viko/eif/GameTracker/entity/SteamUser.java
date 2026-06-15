@@ -29,10 +29,6 @@ public class SteamUser {
     @Column(name = "Date_joined")
     private LocalDate dateJoined;
 
-    @Size(max = 50)
-    @Column(name = "Last_login", length = 50)
-    private String lastLogin;
-
     @Size(max = 255)
     @NotNull
     @Column(name = "Avatar_URL", nullable = false)
@@ -75,14 +71,6 @@ public class SteamUser {
 
     public void setDateJoined(LocalDate dateJoined) {
         this.dateJoined = dateJoined;
-    }
-
-    public String getLastLogin() {
-        return lastLogin;
-    }
-
-    public void setLastLogin(String lastLogin) {
-        this.lastLogin = lastLogin;
     }
 
     public String getAvatarUrl() {

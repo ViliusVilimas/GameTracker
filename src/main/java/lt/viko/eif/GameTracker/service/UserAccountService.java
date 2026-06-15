@@ -1,188 +1,44 @@
 package lt.viko.eif.GameTracker.service;
 
-import lt.viko.eif.GameTracker.dto.SteamDtos;
 import lt.viko.eif.GameTracker.dto.UserInfoDto;
-import lt.viko.eif.GameTracker.entity.SteamLogin;
-import lt.viko.eif.GameTracker.entity.SteamUser;
-import lt.viko.eif.GameTracker.repository.SteamLoginRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Optional;
 
-@Service
-public class UserAccountService {
-
-    private static final Logger log = LoggerFactory.getLogger(UserAccountService.class);
-
-    private final SteamLoginRepository steamLoginRepository;
-    private final SteamApiService steamApiService;
-    private final DataPersistenceService dataPersistenceService;
-    private final HashingService hashingService;
-    private final EnhancedSteamDataService enhancedSteamDataService;
-
-    public UserAccountService(SteamLoginRepository steamLoginRepository,
-                              SteamApiService steamApiService,
-                              DataPersistenceService dataPersistenceService,
-                              HashingService hashingService,
-                              EnhancedSteamDataService enhancedSteamDataService) {
-        this.steamLoginRepository = steamLoginRepository;
-        this.steamApiService = steamApiService;
-        this.dataPersistenceService = dataPersistenceService;
-        this.hashingService = hashingService;
-        this.enhancedSteamDataService = enhancedSteamDataService;
-    }
+/**
+ * Business boundary managing authorization pipelines, user lifecycle registration,
+ * identity verification, and third-party platform sync profile linkage.
+ *
+ * @author GameTracker Team
+ * @version 2.1
+ */
+public interface UserAccountService {
 
     /**
-     * Create a new user account and link steam profile
+     * Registers a new user application profile within the local security system.
+     * Dynamically handles optional integration with an external Steam identification index.
+     *
+     * @param username unique identity handle choosing by the user
+     * @param password plain-text security pass phrase to be hashed
+     * @param steamId  optional external platform identification parameter sequence
+     * @throws IllegalArgumentException if the chosen username is already allocated or if steam sync validation fails
      */
-    @Transactional
-    public void register(String username, String password, String steamId) {
-        log.info("Processing registration request for application account: {}", username);
-
-        if (steamLoginRepository.findByName(username).isPresent()) {
-            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
-        }
-
-        // Initialize credentials container
-        SteamLogin steamLogin = new SteamLogin();
-        steamLogin.setName(username);
-        steamLogin.setHashedPassword(hashingService.hashPassword(password));
-
-        // If steamId is absent, save account immediately and exit
-        if (steamId == null || steamId.isBlank()) {
-            steamLogin.setSteamUser(null); // Explicitly unlinked
-            steamLoginRepository.save(steamLogin);
-            log.info("Successfully registered app user '{}' without a linked Steam profile.", username);
-            return;
-        }
-
-        // Otherwise proceed with the regular Steam API ingestion pipeline
-        try {
-            log.info("Fetching Steam API profile summary details for profile sequence: {}", steamId);
-
-            // FIXED: Change type to expect SteamUserDto directly from your service
-            Optional<SteamDtos.SteamUserDto> playerSummaryOpt = steamApiService.getPlayerSummaries(steamId);
-
-            if (playerSummaryOpt.isEmpty()) {
-                throw new IllegalArgumentException("Failed validation check: Steam account ID could not be resolved.");
-            }
-
-            // FIXED: Get the value directly out of the clean Optional wrapper
-            SteamDtos.SteamUserDto playerData = playerSummaryOpt.get();
-
-            // Save steam profile tracking node
-            SteamUser steamUser = dataPersistenceService.saveSteamUser(playerData);
-            log.info("Saved Steam user properties: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
-
-            // Process game lists parsing assignments
-            Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
-                    steamApiService.getOwnedGames(steamId, true, false);
-
-            if (ownedGamesData.isPresent() &&
-                    ownedGamesData.get().response() != null &&
-                    ownedGamesData.get().response().games() != null &&
-                    !ownedGamesData.get().response().games().isEmpty()) {
-
-                dataPersistenceService.saveOwnedGames(
-                        steamUser,
-                        ownedGamesData.get().response().games()
-                );
-                log.info("Saved {} owned games mapping data streams.", ownedGamesData.get().response().games().size());
-            }
-
-            // Link profile connection
-            steamLogin.setSteamUser(steamUser);
-            steamLoginRepository.save(steamLogin);
-            log.info("Linked populated Steam profile explicitly to user account: {}", username);
-
-        } catch (Exception e) {
-            log.error("Error evaluating Steam properties initialization context: {}", username, e);
-            throw new RuntimeException("Failed processing profile constraints: " + e.getMessage(), e);
-        }
-    }
+    void register(String username, String password, String steamId);
 
     /**
-     * Link an existing account to a steam profile
+     * Binds an unlinked, existing local application account to a validated external Steam profile node.
+     *
+     * @param username the targeted local account identity context
+     * @param steamId  the verified external tracking platform identifier
+     * @throws RuntimeException if the local identity cannot be found, or downstream data extraction throws an error
      */
-    @Transactional
-    public void linkSteamProfile(String username, String steamId) {
-        try {
-            log.info("Starting Steam linking process for user: {} with Steam ID: {}", username, steamId);
+    void linkSteamProfile(String username, String steamId);
 
-            // Check if user already exists
-            Optional<SteamLogin> existingLogin = steamLoginRepository.findByName(username);
-            if (existingLogin.isEmpty()) {
-                throw new RuntimeException("User account not found: " + username);
-            }
-
-            SteamLogin steamLogin = existingLogin.get();
-
-            // FIXED: Change type to expect SteamUserDto directly from your service
-            Optional<SteamDtos.SteamUserDto> playerSummaryOpt = steamApiService.getPlayerSummaries(steamId);
-
-            if (playerSummaryOpt.isEmpty()) {
-                throw new RuntimeException("Steam profile not found for ID: " + steamId);
-            }
-
-            // FIXED: Get the value directly out of the clean Optional wrapper
-            SteamDtos.SteamUserDto playerData = playerSummaryOpt.get();
-
-            // Save steam user to database
-            SteamUser steamUser = dataPersistenceService.saveSteamUser(playerData);
-            log.info("Saved Steam user: {} (ID: {})", steamUser.getUsername(), steamUser.getId());
-
-            // Process game lists parsing assignments
-            Optional<SteamDtos.OwnedGamesRoot> ownedGamesData =
-                    steamApiService.getOwnedGames(steamId, true, false);
-
-            if (ownedGamesData.isPresent() &&
-                    ownedGamesData.get().response() != null &&
-                    ownedGamesData.get().response().games() != null && // Safely checks if the list exists
-                    !ownedGamesData.get().response().games().isEmpty()) {
-
-                dataPersistenceService.saveOwnedGames(
-                        steamUser,
-                        ownedGamesData.get().response().games()
-                );
-                log.info("Saved {} owned games mapping data streams.", ownedGamesData.get().response().games().size());
-            }
-
-            // Link steam user to login
-            steamLogin.setSteamUser(steamUser);
-            steamLoginRepository.save(steamLogin);
-            log.info("Linked Steam profile to user account: {}", username);
-
-        } catch (Exception e) {
-            log.error("Error linking steam profile for user: {}", username, e);
-            throw new RuntimeException("Failed to link Steam profile: " + e.getMessage(), e);
-        }
-    }
-
-    @Transactional(readOnly = true)
-    public Optional<UserInfoDto> login(String username, String password) {
-        log.info("Attempting login authentication for user: {}", username);
-
-        // Find account credentials by unique name
-        Optional<SteamLogin> loginOpt = steamLoginRepository.findByName(username);
-        if (loginOpt.isEmpty()) {
-            log.warn("Login failed: Username '{}' not found", username);
-            return Optional.empty();
-        }
-
-        SteamLogin steamLogin = loginOpt.get();
-
-        // Verify password match using BCrypt
-        if (!hashingService.matches(password, steamLogin.getHashedPassword())) {
-            log.warn("Login failed: Incorrect password for user '{}'", username);
-            return Optional.empty();
-        }
-
-        log.info("User '{}' authenticated successfully", username);
-
-        // Re-use your existing service flow to assemble the comprehensive front-end DTO context
-        return enhancedSteamDataService.getUserInfo(username);
-    }
+    /**
+     * Authenticates plain-text credentials against stored verification tokens.
+     * On success, builds a localized snapshot for UI presentation rendering.
+     *
+     * @param username security registration identifier
+     * @param password raw credential challenge input
+     * @return an {@link Optional} containing the compiled frontend model dashboard data on success
+     */
+    Optional<UserInfoDto> login(String username, String password);
 }

@@ -1,33 +1,32 @@
 package lt.viko.eif.GameTracker.service;
 
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.stereotype.Component;
-
-@Component
-public class HashingService {
-
-    private final BCryptPasswordEncoder passwordEncoder;
-
-    public HashingService() {
-        // Strength defaults to 10, which is a good balance of security and speed
-        this.passwordEncoder = new BCryptPasswordEncoder();
-    }
-
-    /**
-     * Hashes a plain text password using BCrypt.
-     */
-    public String hashPassword(String plainTextPassword) {
-        if (plainTextPassword == null || plainTextPassword.isBlank()) {
-            throw new IllegalArgumentException("Password cannot be null or empty");
-        }
-        return passwordEncoder.encode(plainTextPassword);
-    }
+/**
+ * Service contract outlining secure cryptographic operations for sensitive user credentials.
+ * <p>
+ * Satisfies the Dependency Inversion Principle (DIP) by allowing consuming security layers
+ * to depend on hashing abstractions rather than fixed, concrete encryption algorithms.
+ * </p>
+ *
+ * @author GameTracker Team
+ * @version 2.1
+ */
+public interface HashingService {
 
     /**
-     * Checks if a plain text password matches a previously hashed password.
-     * Use this during user authentication.
+     * Transforms a plain-text password sequence into a secure, irreversible cryptographic hash.
+     *
+     * @param plainTextPassword the raw unencrypted password string context
+     * @return the safely encoded cryptographic password string
+     * @throws IllegalArgumentException if the provided plain-text password string is null or blank
      */
-    public boolean matches(String plainTextPassword, String hashedPassword) {
-        return passwordEncoder.matches(plainTextPassword, hashedPassword);
-    }
+    String hashPassword(String plainTextPassword);
+
+    /**
+     * Evaluates a raw plain-text password challenge against an active stored cryptographic hash.
+     *
+     * @param plainTextPassword the raw string challenge input to evaluate
+     * @param hashedPassword    the trusted stored cryptographic hash to check against
+     * @return true if the credentials challenge matches successfully, false otherwise
+     */
+    boolean matches(String plainTextPassword, String hashedPassword);
 }

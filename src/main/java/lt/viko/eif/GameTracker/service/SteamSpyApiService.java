@@ -1,93 +1,41 @@
 package lt.viko.eif.GameTracker.service;
 
-import lt.viko.eif.GameTracker.dto.SteamDtos.*;
-import org.springframework.cache.annotation.Cacheable;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import lt.viko.eif.GameTracker.dto.SteamDtos;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Supplier;
 
-@Service
-public class SteamSpyApiService {
-
-    private static final Logger log = LoggerFactory.getLogger(SteamSpyApiService.class);
-    private final RestClient restClient;
-
-    public SteamSpyApiService() {
-        this.restClient = RestClient.builder()
-                .baseUrl("https://steamspy.com")
-                .build();
-    }
-
-    /**
-     * Helper logic to handle SteamSpy API errors safely (429 Too Many Requests, 500s, etc.)
-     */
-    private <T> Optional<T> executeSafe(Supplier<T> clientCall) {
-        try {
-            return Optional.ofNullable(clientCall.get());
-        } catch (RestClientResponseException e) {
-            log.error("SteamSpy API Error: Status {}, Body {}", e.getStatusCode(), e.getResponseBodyAsString());
-            return Optional.empty();
-        } catch (Exception e) {
-            log.error("Unexpected error fetching from SteamSpy API", e);
-            return Optional.empty();
-        }
-    }
-
-    // =========================================================================
-    // Fetching Methods
-    // =========================================================================
+/**
+ * High-level contract detailing communication gateways to the remote external SteamSpy API.
+ * <p>
+ * Abides by the Dependency Inversion Principle (DIP), ensuring consuming business layers
+ * interact with clean abstractions rather than concrete HTTP network clients.
+ * </p>
+ *
+ * @author GameTracker Team
+ * @version 2.1
+ */
+public interface SteamSpyApiService {
 
     /**
-     * 1. Get detailed statistical information for a single specific game.
-     * Use case: Perfect for loading your Game Details page or creating a historical snapshot.
+     * Fetches detailed statistical analytics for a single specific game application.
+     *
+     * @param appId unique application identification code assigned to the target game
+     * @return an {@link Optional} containing detailed SteamSpy metrics matching the application
      */
-    @Cacheable("gameDetails")
-    public Optional<SteamSpyGameDetailsDto> getGameDetails(int appId) {
-        return executeSafe(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/api.php")
-                        .queryParam("request", "appdetails")
-                        .queryParam("appid", appId)
-                        .build())
-                .retrieve()
-                .body(SteamSpyGameDetailsDto.class));
-    }
+    Optional<SteamDtos.SteamSpyGameDetailsDto> getGameDetails(int appId);
 
     /**
-     * 2. Get the Top 100 games played over the last two weeks by player count.
-     * Use case: Discover what is trending globally right now.
+     * Retrieves the top 100 ranking games played over the trailing two-week period, sorted by player count.
+     *
+     * @return an {@link Optional} map containing summary metrics indexed by their unique string application IDs
      */
-    @Cacheable("top100RecentGames")
-    public Optional<Map<String, SteamSpySummaryDto>> getTop100RecentGames() {
-        return executeSafe(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/api.php")
-                        .queryParam("request", "top100in2weeks")
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {}));
-    }
+    Optional<Map<String, SteamDtos.SteamSpySummaryDto>> getTop100RecentGames();
 
     /**
-     * 3. Get games belonging to a specific genre.
-     * Use case: Pulling dynamic competitive segments (e.g., "Action", "Strategy", "RPG").
+     * Pulls game metadata summaries belonging to a specific competitive or descriptive genre segment.
+     *
+     * @param genreName the exact name of the target genre catalog to query
+     * @return an {@link Optional} map containing summary metrics of games matching the requested genre segment
      */
-    @Cacheable("gamesForGenre")
-    public Optional<Map<String, SteamSpySummaryDto>> getGamesByGenre(String genreName) {
-        return executeSafe(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/api.php")
-                        .queryParam("request", "genre")
-                        .queryParam("genre", genreName)
-                        .build())
-                .retrieve()
-                .body(new ParameterizedTypeReference<>() {}));
-    }
+    Optional<Map<String, SteamDtos.SteamSpySummaryDto>> getGamesByGenre(String genreName);
 }

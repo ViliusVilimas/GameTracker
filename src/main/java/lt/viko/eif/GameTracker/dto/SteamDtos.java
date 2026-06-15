@@ -1,5 +1,6 @@
 package lt.viko.eif.GameTracker.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDate;
 import java.util.List;
@@ -14,19 +15,13 @@ public class SteamDtos {
     public record PlayerSummariesResponse(List<SteamUserDto> players) {}
 
     // Unified Record: combines Steam API fields with your custom frontend fields
+    @JsonIgnoreProperties(ignoreUnknown = true)
     public record SteamUserDto(
-            String steamid, // Kept explicitly as String
-            String personaname,
-            String profileurl,
-            String avatar,
-            String avatarmedium,
-            String avatarfull,
-            int personastate,
-            int communityvisibilitystate,
-            String country,
-            LocalDate dateJoined,
-            String lastLogin,
-            Integer lastLogoff
+            @JsonProperty("steamid") String steamid, // Kept explicitly as String
+            @JsonProperty("personaname") String personaname,
+            @JsonProperty("avatarfull") String avatarfull,
+            @JsonProperty("communityvisibilitystate")int communityvisibilitystate,
+            @JsonProperty("lastlogoff") Integer  lastLogoff
     ) {}
 
     // --- Owned Games ---
@@ -38,7 +33,8 @@ public class SteamDtos {
     public record OwnedGame(
             Integer appid, // FIXED: Changed int to Integer
             String name,
-            @JsonProperty("playtime_forever") Integer playtimeForever, // FIXED: Changed int to Integer
+            @JsonProperty("playtime_forever") Integer playtimeForever,
+            @JsonProperty("playtime_2weeks") Integer playtime2Weeks,// FIXED: Changed int to Integer
             @JsonProperty("img_icon_url") String imgIconUrl
     ) {}
 
@@ -65,7 +61,7 @@ public class SteamDtos {
     ) {}
 
     public record SteamSpyGameDetailsDto(
-            String appid,
+            int appid,
             String name,
             String developer,
             String publisher,
