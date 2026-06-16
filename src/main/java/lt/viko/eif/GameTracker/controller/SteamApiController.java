@@ -1,5 +1,7 @@
 package lt.viko.eif.GameTracker.controller;
 
+import jakarta.validation.constraints.Pattern;
+import jakarta.websocket.server.PathParam;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
@@ -54,7 +56,11 @@ public class SteamApiController {
     @GET
     @Path("/player")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getPlayerProfile(@QueryParam("steamId") String steamId, @Context UriInfo uriInfo) {
+    public Response getPlayerProfile(
+            @QueryParam("steamId")
+            @Pattern(regexp = "^\\d{17}$", message = "The 'steamId' query parameter must be exactly 17 digits")
+            String steamId,
+            @Context UriInfo uriInfo) {
         if (steamId == null || steamId.isBlank()) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity(new ApiError("Missing or invalid 'steamId' query parameter."))
@@ -280,10 +286,6 @@ public class SteamApiController {
                         .entity(new ApiError("Target platform schema structural definition configuration file not discovered."))
                         .build());
     }
-
-    // =========================================================================
-    // Support Structural DTO Context Extensions (Satisfies SRP Requirement)
-    // =========================================================================
 
     /**
      * Wrapper layer encapsulating state validation response structures with hypermedia discovery paths.

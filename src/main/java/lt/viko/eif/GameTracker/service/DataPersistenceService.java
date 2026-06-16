@@ -7,10 +7,6 @@ import java.util.List;
 
 /**
  * Service contract outlining write-centric transactional database persistence rules for downstream entities.
- * <p>
- * Satisfies the Dependency Inversion Principle (DIP) by enabling high-level orchestrators to
- * consume abstract persistence layers rather than rigid concrete implementations.
- * </p>
  *
  * @author GameTracker Team
  * @version 2.2
@@ -35,7 +31,7 @@ public interface DataPersistenceService {
     Game saveGame(Integer appId, SteamDtos.SteamSpyGameDetailsDto gameDetails);
 
     /**
-     * Persists basic identity information fields tracking title nomenclature and underlying asset icons.
+     * Persist basic identity information fields tracking title nomenclature and underlying asset icons.
      *
      * @param appId       the core software catalog entry lookup identification sequence key
      * @param name        the string representation of the target game title
@@ -61,5 +57,12 @@ public interface DataPersistenceService {
      */
     void saveGlobalAchievements(Integer appId, List<SteamDtos.AchievementPercentage> achievements);
 
+    /**
+     * Maps, sanitizes, and links descriptive external category classifications to a specified game context.
+     * If a given category structure does not exist locally, it will be transparently created.
+     *
+     * @param game          the target managed {@link Game} entity instance context
+     * @param categoryNames a listing of plaintext category descriptive names to sync
+     */
     void saveGameCategories(Game game, List<String> categoryNames);
 }

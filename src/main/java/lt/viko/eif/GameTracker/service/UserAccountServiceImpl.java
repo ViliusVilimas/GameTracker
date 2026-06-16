@@ -2,6 +2,9 @@ package lt.viko.eif.GameTracker.service;
 
 import lt.viko.eif.GameTracker.dto.SteamDtos;
 import lt.viko.eif.GameTracker.dto.UserInfoDto;
+import lt.viko.eif.GameTracker.dto.UserRequestDtos.RegistrationRequest;
+import lt.viko.eif.GameTracker.dto.UserRequestDtos.LoginRequest;
+import lt.viko.eif.GameTracker.dto.UserRequestDtos.LinkSteamRequest;
 import lt.viko.eif.GameTracker.entity.SteamLogin;
 import lt.viko.eif.GameTracker.entity.SteamUser;
 import lt.viko.eif.GameTracker.repository.SteamLoginRepository;
@@ -13,11 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 /**
- * Concrete implementation orchestrating application account provisioning routines and data persistence flows.
+ * Production implementation of the {@link UserAccountService} business boundary.
  * <p>
- * Adheres to SRP by abstracting cross-cutting Steam profile parsing pipelines out of core
- * transaction endpoints into an isolated, protected ingestion pipeline helper.
- * </p>
+ * Orchestrates local identity registration, state-verified login processing, and
+ * data integration pipelines with remote Steam platform nodes. Security processes
+ * leverage standard one-way hashing mechanisms while state persistence guarantees
+ * transaction integrity.
  *
  * @author GameTracker Team
  * @version 2.1
@@ -34,7 +38,14 @@ public class UserAccountServiceImpl implements UserAccountService {
     private final EnhancedSteamDataService enhancedSteamDataService;
 
     /**
-     * Constructs the unified account manager using decoupled dependency parameters.
+     * Constructs the implementation service with all required upstream service dependencies
+     * and persistence repositories.
+     *
+     * @param steamLoginRepository     data broker for local application login profile management
+     * @param steamApiService          outbound client abstraction interacting with the official Steam Web API
+     * @param dataPersistenceService  orchestrator managing granular mapping and persistence of game profiles
+     * @param hashingService           cryptographic utility handling safe password comparison and verification
+     * @param enhancedSteamDataService aggregator compiling structural data variants for frontend presentation
      */
     public UserAccountServiceImpl(SteamLoginRepository steamLoginRepository,
                                   SteamApiService steamApiService,
@@ -48,47 +59,69 @@ public class UserAccountServiceImpl implements UserAccountService {
         this.enhancedSteamDataService = enhancedSteamDataService;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Verifies username exclusivity, salts and hashes the incoming security passphrase, and
+     * dynamically determines whether to invoke external data ingestion loops depending on
+     * the presence of a Steam platform identifier.
+     *
+     * @param request registration data payload containing the unique identity handle, security pass
+     * phrase, and an optional external platform tracking identifier
+     * @throws IllegalArgumentException if the matching username handle is already claimed by another user
+     * @throws RuntimeException if remote processing or constraint synchronization fails mid-stream
+     */
     @Override
     @Transactional
-    public void register(String username, String password, String steamId) {
-        log.info("Processing registration request for application account: {}", username);
+    public void register(RegistrationRequest request) {
+        log.info("Processing registration request for application account: {}", request.username());
 
-        if (steamLoginRepository.findByName(username).isPresent()) {
-            throw new IllegalArgumentException("Username '" + username + "' is already taken.");
+        if (steamLoginRepository.findByName(request.username()).isPresent()) {
+            throw new IllegalArgumentException("Username '" + request.username() + "' is already taken.");
         }
 
         SteamLogin steamLogin = new SteamLogin();
-        steamLogin.setName(username);
-        steamLogin.setHashedPassword(hashingService.hashPassword(password));
+        steamLogin.setName(request.username());
+        steamLogin.setHashedPassword(hashingService.hashPassword(request.password()));
 
-        if (steamId == null || steamId.isBlank()) {
+        if (request.steamId() == null || request.steamId().isBlank()) {
             steamLogin.setSteamUser(null);
             steamLoginRepository.save(steamLogin);
-            log.info("Successfully registered app user '{}' without a linked Steam profile.", username);
+            log.info("Successfully registered app user '{}' without a linked Steam profile.", request.username());
             return;
         }
 
         try {
-            SteamUser steamUser = ingestSteamProfileData(steamId);
+            SteamUser steamUser = ingestSteamProfileData(request.steamId());
             steamLogin.setSteamUser(steamUser);
             steamLoginRepository.save(steamLogin);
-            log.info("Linked populated Steam profile explicitly to user account: {}", username);
+            log.info("Linked populated Steam profile explicitly to user account: {}", request.username());
         } catch (Exception e) {
-            log.error("Error evaluating Steam properties initialization context: {}", username, e);
+            log.error("Error evaluating Steam properties initialization context: {}", request.username(), e);
             throw new RuntimeException("Failed processing profile constraints: " + e.getMessage(), e);
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Fetches, aggregates, and appends a verified third-party Steam node to an active
+     * local profile entity inside an isolated writing transaction block.
+     *
+     * @param username the targeted local account identity context
+     * @param request  context package containing the verified external tracking platform identifier
+     * @throws RuntimeException if the user account does not exist or downstream remote API pipes fail
+     */
     @Override
     @Transactional
-    public void linkSteamProfile(String username, String steamId) {
-        log.info("Starting Steam linking process for user: {} with Steam ID: {}", username, steamId);
+    public void linkSteamProfile(String username, LinkSteamRequest request) {
+        log.info("Starting Steam linking process for user: {} with Steam ID: {}", username, request.steamId());
 
         SteamLogin steamLogin = steamLoginRepository.findByName(username)
                 .orElseThrow(() -> new RuntimeException("User account not found: " + username));
 
         try {
-            SteamUser steamUser = ingestSteamProfileData(steamId);
+            SteamUser steamUser = ingestSteamProfileData(request.steamId());
             steamLogin.setSteamUser(steamUser);
             steamLoginRepository.save(steamLogin);
             log.info("Linked Steam profile to user account: {}", username);
@@ -98,36 +131,46 @@ public class UserAccountServiceImpl implements UserAccountService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Evaluates security input parameters against persistent cryptographic records.
+     * Performs safely optimized read-only operations to assemble presentation-ready view dashboards.
+     *
+     * @param request security credential challenge payload containing identity keys and raw credentials
+     * @return an {@link Optional} container holding the compiled frontend dashboard snapshot matrix on success
+     */
     @Override
     @Transactional(readOnly = true)
-    public Optional<UserInfoDto> login(String username, String password) {
-        log.info("Attempting login authentication for user: {}", username);
+    public Optional<UserInfoDto> login(LoginRequest request) {
+        log.info("Attempting login authentication for user: {}", request.username());
 
-        Optional<SteamLogin> loginOpt = steamLoginRepository.findByName(username);
+        Optional<SteamLogin> loginOpt = steamLoginRepository.findByName(request.username());
         if (loginOpt.isEmpty()) {
-            log.warn("Login failed: Username '{}' not found", username);
+            log.warn("Login failed: Username '{}' not found", request.username());
             return Optional.empty();
         }
 
         SteamLogin steamLogin = loginOpt.get();
 
         log.info("Database Hash: {} (Length: {})", steamLogin.getHashedPassword(), steamLogin.getHashedPassword().length());
-        if (!hashingService.matches(password, steamLogin.getHashedPassword())) {
-            log.warn("Login failed: Incorrect password for user '{}'", username);
+        if (!hashingService.matches(request.password(), steamLogin.getHashedPassword())) {
+            log.warn("Login failed: Incorrect password for user '{}'", request.username());
             return Optional.empty();
         }
 
-        log.info("User '{}' authenticated successfully", username);
-        return enhancedSteamDataService.getUserInfo(username);
+        log.info("User '{}' authenticated successfully", request.username());
+        return enhancedSteamDataService.getUserInfo(request.username());
     }
 
     /**
-     * Isolated ingestion pipeline utility that fetches, validates, transforms,
-     * and executes persistence routines for external Steam platform entities.
-     * Satisfies SRP by separating remote synchronization mechanics from account mapping rules.
+     * Encapsulates low-level data transformation sequences with external components.
+     * Pulls public profile metadata summaries alongside targeted digital library items
+     * via sequential network boundaries, committing the resultant data stream locally.
      *
-     * @param steamId the unique external third-party identifier to process
-     * @return the completely mapped, managed, and database-persisted {@link SteamUser} instance
+     * @param steamId the external system string tracking token mapping the target user profile
+     * @return a normalized, fully initialized, and persisted {@link SteamUser} model entity
+     * @throws IllegalArgumentException if the outbound validation parameters cannot resolve an existing profile
      */
     private SteamUser ingestSteamProfileData(String steamId) {
         log.info("Fetching Steam API profile summary details for profile sequence: {}", steamId);

@@ -32,6 +32,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
 
     /**
      * Constructs the database persistence orchestrator using constructor injection.
+     *
+     * @param steamUserRepository     repository managing persistent third-party steam user characteristics
+     * @param gameRepository          repository managing system catalog software titles
+     * @param ownedGameRepository     repository handling relational owned inventory mappings and playtimes
+     * @param achievementRepository   repository dealing with localized concrete achievement items
+     * @param globalUserAchRepository repository tracking global rarity score percentage records
+     * @param gameCategoryRepository  relational repository joining category models with games
+     * @param categoryRepository      repository handling structural identity tag contexts
      */
     public DataPersistenceServiceImpl(SteamUserRepository steamUserRepository,
                                       GameRepository gameRepository,
@@ -50,6 +58,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         this.categoryRepository = categoryRepository;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Parses numeric identifier nodes from data transport properties and securely binds
+     * visibility status traits, logoff details, and profile images inside an active writing transaction.
+     *
+     * @throws RuntimeException if data binding constraints or identity mappings fail to resolve
+     */
     @Override
     @Transactional
     public SteamUser saveSteamUser(SteamDtos.SteamUserDto playerData) {
@@ -62,7 +78,6 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
             steamUser.setLastLogoff(playerData.lastLogoff());
             steamUser.setCommunityVisibilityState(playerData.communityvisibilitystate());
 
-            // ---> THE MISSING MAPPING LINE <---
             steamUser.setAvatarUrl(playerData.avatarfull());
 
             return steamUserRepository.save(steamUser);
@@ -72,6 +87,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Merges rich commercial analytics derived from external analytical platforms.
+     * Aggregates key maps into flattened comma-separated metadata streams while applying protective length truncations.
+     *
+     * @throws RuntimeException if internal transactional database persistence checks fail
+     */
     @Override
     @Transactional
     public Game saveGame(Integer appId, SteamDtos.SteamSpyGameDetailsDto gameDetails) {
@@ -97,6 +120,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Direct bypass pathway creating basic tracking instances containing image landmarks
+     * and naming definitions prior to heavy telemetry analytical syncs.
+     *
+     * @throws RuntimeException if entity state changes violate transaction isolation
+     */
     @Override
     @Transactional
     public Game saveGameBasic(Integer appId, String name, String imgIconUrl, String imgLogoUrl) {
@@ -113,6 +144,13 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Iterates over library lists, updating playtime indices seamlessly.
+     * Intelligently provisions safe, minimal placeholder stub entities whenever an uncatalogued title
+     * is discovered within a user's library context.
+     */
     @Override
     @Transactional
     public void saveOwnedGames(SteamUser steamUser, List<SteamDtos.OwnedGame> ownedGamesData) {
@@ -121,14 +159,11 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
 
         try {
-            // 1. Fetch all currently saved games for this specific user to minimize DB roundtrips
             List<OwnedGame> existingOwnedList = ownedGameRepository.findBySteamUser(steamUser);
 
             for (SteamDtos.OwnedGame dto : ownedGamesData) {
                 if (dto.appid() == null) continue;
 
-                // 2. CRITICAL FIX: Handle games outside the Top 100 list.
-                // If the game doesn't exist locally, create a basic stub entry so the foreign key passes.
                 Game game = gameRepository.findById(dto.appid())
                         .orElseGet(() -> {
                             Game stubGame = new Game();
@@ -138,23 +173,18 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
                             return gameRepository.save(stubGame);
                         });
 
-                // 3. Prevent duplicate rows by checking if this user already owns the game
                 Optional<OwnedGame> existingOwnedOpt = existingOwnedList.stream()
                         .filter(og -> og.getGame() != null && game.getId().equals(og.getGame().getId()))
                         .findFirst();
 
                 OwnedGame ownedGame;
                 if (existingOwnedOpt.isPresent()) {
-                    // Entry exists; reuse it to update playtime metrics
                     ownedGame = existingOwnedOpt.get();
                 } else {
-                    // New entry needed
                     ownedGame = new OwnedGame();
                     ownedGame.setSteamUser(steamUser);
                     ownedGame.setGame(game);
                 }
-
-                // 4. Safely apply updated playtime logs (handling primitive defaults defensively)
                 ownedGame.setPlaytimeForever(dto.playtimeForever() != null ? dto.playtimeForever() : 0);
                 ownedGame.setPlaytime2weeks(dto.playtime2Weeks());
 
@@ -165,49 +195,43 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
             log.error("Failed to persist owned games library data for user: {}", steamUser.getId(), e);
         }
     }
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Processes global community tracking trends by establishing missing operational achievement profiles
+     * and writing floating-point rarity percent indicators directly to systemic matrices.
+     *
+     * @throws IllegalArgumentException if the target application identifier cannot map onto an active recorded game node
+     */
     @Override
     @Transactional
     public void saveGlobalAchievements(Integer appId, List<SteamDtos.AchievementPercentage> achievements) {
         try {
-            // 1. Resolve the parent game context
             Game game = gameRepository.findById(appId)
                     .orElseThrow(() -> new IllegalArgumentException("Target game context not found for ID: " + appId));
 
-            // 2. Fetch all current mapped achievements for this game from the junction layer
-            // This prevents duplicate entries and avoids unnecessary database query round-trips
             List<GlobalUserAch> existingGuaList = globalUserAchRepository.findByGame(game);
 
             for (SteamDtos.AchievementPercentage ap : achievements) {
-
-                // 3. Look through the game's existing achievements to see if this token title matches
                 Optional<GlobalUserAch> existingGuaOpt = existingGuaList.stream()
                         .filter(g -> g.getAchievement() != null && ap.name().equals(g.getAchievement().getTitle()))
                         .findFirst();
 
                 GlobalUserAch gua;
                 if (existingGuaOpt.isPresent()) {
-                    // Mapping exists; reuse it
                     gua = existingGuaOpt.get();
                 } else {
-                    // 4. Create a new standalone Achievement entity since it doesn't exist yet
                     Achievement achievement = new Achievement();
-
-                    // Defensively truncate the developer token title to fit within the max 100 character size limit
                     achievement.setTitle(truncate(ap.name(), 100));
-
-                    // CRITICAL FIX: Explicitly set a placeholder text to avoid the @NotNull / nullable = false crash
                     achievement.setDescription("No description available.");
-
-                    // Persist the base achievement metadata using built-in JpaRepository save
                     achievement = achievementRepository.save(achievement);
 
-                    // 5. Build the missing junction relation mapping the game and achievement together
                     gua = new GlobalUserAch();
                     gua.setGame(game);
                     gua.setAchievement(achievement);
                 }
 
-                // 6. Update or apply the recent unlock frequency rate percentage
                 gua.setPercent((float) ap.percent());
                 globalUserAchRepository.save(gua);
             }
@@ -216,19 +240,24 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Sanitizes incoming descriptive classification terms, handles unique entity allocations, and
+     * generates missing associative intersection records inside structured write blocks.
+     */
+    @Override
     @Transactional
     public void saveGameCategories(Game game, List<String> categoryNames) {
         if (game == null || categoryNames == null || categoryNames.isEmpty()) {
             return;
         }
 
-        // 1. Fetch all existing links for this game to avoid duplicate keys
         List<GameCategory> existingLinks = gameCategoryRepository.findByGame(game);
 
         for (String name : categoryNames) {
             String sanitizedName = truncate(name, 100);
 
-            // 2. Resolve Category (find existing or create new)
             Category category = categoryRepository.findByNameIgnoreCase(sanitizedName)
                     .orElseGet(() -> {
                         Category newCat = new Category();
@@ -236,7 +265,6 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
                         return categoryRepository.save(newCat);
                     });
 
-            // 3. Check if link already exists
             boolean isLinked = existingLinks.stream()
                     .anyMatch(link -> link.getCategory().getId().equals(category.getId()));
 
@@ -249,6 +277,14 @@ public class DataPersistenceServiceImpl implements DataPersistenceService {
         }
     }
 
+    /**
+     * Internal utility providing protective character truncation to maintain state alignment
+     * with standard column width definition caps.
+     *
+     * @param value     the raw string data subject to checks
+     * @param maxLength the maximum capacity bound permitted by backing storages
+     * @return a sanitized string sequence safely matching storage width boundaries
+     */
     private String truncate(String value, int maxLength) {
         if (value == null) return null;
         return value.length() > maxLength ? value.substring(0, maxLength) : value;

@@ -17,14 +17,6 @@ import java.util.Map;
 
 /**
  * REST Endpoint Controller managing access to public SteamSpy analytical catalog records.
- * <p>
- * Fully satisfies the REST HATEOAS engine constraint by dynamically providing hypermedia state
- * transition links alongside requested resources, and complies with SOLID principles by decoupling
- * data contracts from response assembly patterns.
- * </p>
- *
- * @author GameTracker Team
- * @version 2.1
  */
 @Component
 @Path("/api/steamspy")
@@ -34,8 +26,6 @@ public class SteamSpyApiController {
 
     /**
      * Constructs the controller with an implementation of the decoupled API client abstraction.
-     * Consforms to the Dependency Inversion Principle (DIP).
-     *
      * @param steamSpyApiService the service contract handling background external API exchanges
      */
     public SteamSpyApiController(SteamSpyApiService steamSpyApiService) {
@@ -126,10 +116,6 @@ public class SteamSpyApiController {
                         .entity(new ApiError("No valid tracking records discovered under the category index: " + genreName))
                         .build());
     }
-
-    // =========================================================================
-    // Support DTO Encapsulations (Satisfies SRP - Overcomes raw string hacks)
-    // =========================================================================
 
     /**
      * Standardized JSON payload layout mapping hypermedia state properties alongside values.

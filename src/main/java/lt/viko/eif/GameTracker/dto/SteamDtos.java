@@ -8,13 +8,10 @@ import java.util.Map;
 
 public class SteamDtos {
 
-    // --- Player Summaries ---
     public record PlayerSummariesRoot(PlayerSummariesResponse response) {}
 
-    // Updated to use the unified SteamUserDto record name instead of PlayerSummary
     public record PlayerSummariesResponse(List<SteamUserDto> players) {}
 
-    // Unified Record: combines Steam API fields with your custom frontend fields
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record SteamUserDto(
             @JsonProperty("steamid") String steamid, // Kept explicitly as String

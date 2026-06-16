@@ -1,5 +1,7 @@
 package lt.viko.eif.GameTracker.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
@@ -8,6 +10,7 @@ import jakarta.ws.rs.core.UriInfo;
 import lt.viko.eif.GameTracker.dto.OwnedGameDto;
 import lt.viko.eif.GameTracker.dto.SteamDtos;
 import lt.viko.eif.GameTracker.dto.UserInfoDto;
+import lt.viko.eif.GameTracker.dto.UserRequestDtos;
 import lt.viko.eif.GameTracker.service.EnhancedSteamDataService;
 import lt.viko.eif.GameTracker.service.UserAccountService;
 import org.springframework.stereotype.Component;
@@ -20,13 +23,6 @@ import java.util.Optional;
 /**
  * REST Endpoint Controller overseeing security provisioning, user account registrations,
  * session authentications, and external Steam profile data matrix discovery.
- * <p>
- * Satisfies the REST HATEOAS constraint by embedding self-descriptive operational navigation state
- * hypermedia pointers within output payloads, eliminating structural string-escaping anti-patterns.
- * </p>
- *
- * @author GameTracker Team
- * @version 2.2
  */
 @Component
 @Path("/api/users")
@@ -36,9 +32,6 @@ public class UserController {
     private final EnhancedSteamDataService enhancedSteamDataService;
 
     /**
-     * Constructs the user domain API interface boundary with required processing abstractions.
-     * Consforms to the Dependency Inversion Principle (DIP).
-     *
      * @param userAccountService        the core security framework boundary for registry and login states
      * @param enhancedSteamDataService the data collection layout aggregator providing synchronized telemetry profile blocks
      */
@@ -60,20 +53,9 @@ public class UserController {
     @Path("/register")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response register(RegisterRequest request, @Context UriInfo uriInfo) {
-        if (request.getUsername() == null || request.getUsername().isBlank() ||
-                request.getPassword() == null || request.getPassword().isBlank()) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(new ApiError("Missing mandatory credentials. Username and password fields are required."))
-                    .build();
-        }
-
+    public Response register(@Valid UserRequestDtos.RegistrationRequest request, @Context UriInfo uriInfo) {
         try {
-            userAccountService.register(
-                    request.getUsername(),
-                    request.getPassword(),
-                    request.getSteamId()
-            );
+            userAccountService.register(request);
 
             HypermediaResponse<ApiMessage> response = new HypermediaResponse<>(
                     new ApiMessage("User account registered successfully!")
@@ -82,15 +64,10 @@ public class UserController {
             response.addLink("login", uriInfo.getBaseUriBuilder().path(UserController.class).path("login").build().toString());
 
             return Response.status(Response.Status.CREATED).entity(response).build();
-
         } catch (IllegalArgumentException e) {
-            return Response.status(Response.Status.CONFLICT)
-                    .entity(new ApiError(e.getMessage()))
-                    .build();
+            return Response.status(Response.Status.CONFLICT).entity(new ApiError(e.getMessage())).build();
         } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(new ApiError(e.getMessage()))
-                    .build();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new ApiError(e.getMessage())).build();
         }
     }
 
@@ -107,15 +84,9 @@ public class UserController {
     @Path("/{username}/link-steam")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response linkSteamProfile(@PathParam("username") String username, LinkSteamRequest request, @Context UriInfo uriInfo) {
+    public Response linkSteamProfile(@PathParam("username") String username, @Valid UserRequestDtos.LinkSteamRequest request, @Context UriInfo uriInfo) {
         try {
-            if (request.getSteamId() == null || request.getSteamId().isBlank()) {
-                return Response.status(Response.Status.BAD_REQUEST)
-                        .entity(new ApiError("Missing required 'steamId' payload entry inside the parameters body context."))
-                        .build();
-            }
-
-            userAccountService.linkSteamProfile(username, request.getSteamId());
+            userAccountService.linkSteamProfile(username, request);
 
             HypermediaResponse<ApiMessage> response = new HypermediaResponse<>(
                     new ApiMessage("Steam profile linked successfully")
@@ -124,11 +95,8 @@ public class UserController {
             response.addLink("userProfile", uriInfo.getBaseUriBuilder().path(UserController.class).path(username).build().toString());
 
             return Response.ok(response).build();
-
         } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(new ApiError(e.getMessage()))
-                    .build();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new ApiError(e.getMessage())).build();
         }
     }
 
@@ -204,14 +172,18 @@ public class UserController {
      * Queries downstream repositories for tracking entries detailing a specific underlying raw Steam account.
      * <p>URL Example: {@code GET http://localhost:8080/api/users/steam/76561198000000001}</p>
      *
-     * @param steamId localized external identity tracker platform specific key
+     * @param steamId localized external identity tracker platform specific key, validated via regex
      * @param uriInfo injected request context details facilitating hypermedia navigation discovery paths
      * @return a JAX-RS {@link Response} carrying mapped platform layout models accompanied by validation state links
      */
     @GET
     @Path("/steam/{steamId}")
     @Produces(MediaType.APPLICATION_JSON)
-    public Response getSteamUser(@PathParam("steamId") String steamId, @Context UriInfo uriInfo) {
+    public Response getSteamUser(
+            @PathParam("steamId")
+            @Pattern(regexp = "^\\d{17}$", message = "Steam ID path parameter must be exactly 17 digits")
+            String steamId,
+            @Context UriInfo uriInfo) {
         try {
             Optional<SteamDtos.SteamUserDto> steamUser = enhancedSteamDataService.getSteamUser(steamId);
 
@@ -274,24 +246,14 @@ public class UserController {
     @Path("/login")
     @Consumes(MediaType.APPLICATION_JSON)
     @Produces(MediaType.APPLICATION_JSON)
-    public Response login(LoginRequest request, @Context UriInfo uriInfo) {
-        if (request.getUsername() == null || request.getUsername().isBlank() ||
-                request.getPassword() == null || request.getPassword().isBlank()) {
-            return Response.status(Response.Status.BAD_REQUEST)
-                    .entity(new ApiError("Username and password are required fields."))
-                    .build();
-        }
-
+    public Response login(@Valid UserRequestDtos.LoginRequest request, @Context UriInfo uriInfo) {
         try {
-            Optional<UserInfoDto> userInfoOpt = userAccountService.login(
-                    request.getUsername(),
-                    request.getPassword()
-            );
+            Optional<UserInfoDto> userInfoOpt = userAccountService.login(request);
 
             if (userInfoOpt.isPresent()) {
                 HypermediaResponse<UserInfoDto> response = new HypermediaResponse<>(userInfoOpt.get());
                 response.addLink("self", uriInfo.getAbsolutePathBuilder().build().toString());
-                response.addLink("profileDetails", uriInfo.getBaseUriBuilder().path(UserController.class).path(request.getUsername()).build().toString());
+                response.addLink("profileDetails", uriInfo.getBaseUriBuilder().path(UserController.class).path(request.username()).build().toString());
 
                 return Response.ok(response).build();
             } else {
@@ -299,17 +261,10 @@ public class UserController {
                         .entity(new ApiError("Invalid system validation mismatch: Check username or credential parameters."))
                         .build();
             }
-
         } catch (Exception e) {
-            return Response.status(Response.Status.INTERNAL_SERVER_ERROR)
-                    .entity(new ApiError(e.getMessage()))
-                    .build();
+            return Response.status(Response.Status.INTERNAL_SERVER_ERROR).entity(new ApiError(e.getMessage())).build();
         }
     }
-
-    // =========================================================================
-    // Supporting Domain Payload Encapsulations (Satisfies SRP Requirement)
-    // =========================================================================
 
     /**
      * Standard hypermedia structure ensuring delivery constraints map absolute pathways dynamically.
@@ -320,10 +275,21 @@ public class UserController {
         private final T data;
         private final Map<String, String> _links = new HashMap<>();
 
+        /**
+         * Wraps core payload data into a hypermedia metadata component wrapper.
+         *
+         * @param data the generic core payload model entity
+         */
         public HypermediaResponse(T data) {
             this.data = data;
         }
 
+        /**
+         * Appends a navigational transition pointer map entry to the payload container.
+         *
+         * @param rel  the state relation text string descriptor
+         * @param href the absolute or templated URI locating the executable pathway resource
+         */
         public void addLink(String rel, String href) {
             this._links.put(rel, href);
         }
@@ -338,6 +304,11 @@ public class UserController {
     public static class ApiError {
         private final String error;
 
+        /**
+         * Creates an API structured error wrapper around an operational exception message.
+         *
+         * @param error the human-readable description of the constraint mismatch or processing error
+         */
         public ApiError(String error) {
             this.error = error;
         }
@@ -351,6 +322,11 @@ public class UserController {
     public static class ApiMessage {
         private final String message;
 
+        /**
+         * Constructs a basic plaintext transactional notification message layout container.
+         *
+         * @param message the positive operational update summary
+         */
         public ApiMessage(String message) {
             this.message = message;
         }
@@ -358,10 +334,9 @@ public class UserController {
         public String getMessage() { return message; }
     }
 
-    // =========================================================================
-    // Request Data Transfer Specifications
-    // =========================================================================
-
+    /**
+     * Inbound registration request mapping specifications.
+     */
     public static class RegisterRequest {
         private String username;
         private String password;
@@ -375,6 +350,9 @@ public class UserController {
         public void setSteamId(String steamId) { this.steamId = steamId; }
     }
 
+    /**
+     * Data object payload tracking external third-party linkage updates.
+     */
     public static class LinkSteamRequest {
         private String steamId;
 
@@ -382,6 +360,9 @@ public class UserController {
         public void setSteamId(String steamId) { this.steamId = steamId; }
     }
 
+    /**
+     * Payloads encapsulating validation metrics during security entry authentications.
+     */
     public static class LoginRequest {
         private String username;
         private String password;
