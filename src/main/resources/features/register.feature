@@ -5,7 +5,7 @@ Feature: User Registration
     When I register another user with username "test_duplicate_user" and password "validPass123"
     Then the register response status should be 409
 
-  Rule: Steam ID validation
+  Rule: Steam id should be 17 characters long, only numbers
   Scenario Outline: Steam ID format validation
     Given I have a register request with steam id "<steamId>"
     When I send a POST request to register endpoint "/api/users/register"
