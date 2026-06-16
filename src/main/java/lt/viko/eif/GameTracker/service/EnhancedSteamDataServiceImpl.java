@@ -15,10 +15,6 @@ import java.util.stream.Collectors;
 
 /**
  * Concrete implementation orchestrating cache evaluation and multi-source API data synchronization pipelines.
- * Adheres to SRP by offloading object translation details to a dedicated mapper mapping dependency.
- *
- * @author GameTracker Team
- * @version 2.2
  */
 @Service
 public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
@@ -38,6 +34,17 @@ public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
 
     /**
      * Constructs the aggregated coordination service with required resource abstractions.
+     *
+     * @param steamApiService         the external service for live Steam API telemetry
+     * @param steamSpyApiService      the external service for niche SteamSpy API metadata profiles
+     * @param dataPersistenceService  the orchestration layer handling multi-entity database persistence
+     * @param steamUserRepository     the repository abstraction for managing SteamUser entities
+     * @param gameRepository          the repository abstraction for managing Game entities
+     * @param ownedGameRepository     the repository abstraction for managing OwnedGame entities
+     * @param friendRepository        the repository abstraction for managing user relationships
+     * @param globalUserAchRepository the repository abstraction for managing global achievement metrics
+     * @param steamLoginRepository    the repository abstraction for local security and credential lookups
+     * @param steamModelMapper        the structural translation component linking entities and DTO definitions
      */
     public EnhancedSteamDataServiceImpl(SteamApiService steamApiService,
                                         SteamSpyApiService steamSpyApiService,
@@ -61,6 +68,17 @@ public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
         this.steamModelMapper = steamModelMapper;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * This implementation executes a read-only transaction targeting local persistence storage.
+     * It maps local identity tables to optional active Steam relational networks and compiles
+     * connected friend records if a synchronized link exists.
+     * </p>
+     *
+     * @param username the local tracking application security name reference look-up key
+     * @return an {@link Optional} containing the aggregated user metrics model, or empty if the account does not exist
+     */
     @Override
     @Transactional(readOnly = true)
     public Optional<UserInfoDto> getUserInfo(String username) {
@@ -94,6 +112,17 @@ public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Evaluates local database snapshots before initializing remote synchronization cascades.
+     * If the requested identity is absent from the local cache, a network fallback query is dispatched
+     * to the third-party Steam API, which is then safely persisted locally before execution completion.
+     * </p>
+     *
+     * @param steamId64 the unmapped external alphanumeric tracking configuration identifier parameter
+     * @return an {@link Optional} containing verified third-party account snapshots on success, or empty on failure
+     */
     @Override
     @Transactional
     public Optional<SteamDtos.SteamUserDto> getSteamUser(String steamId64) {
@@ -121,6 +150,18 @@ public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Inspects the local index cache for the requested title profile. If missing, it executes dual
+     * downstream pipeline dependencies: fetching baseline market information from SteamSpy, followed
+     * by pulling global achievement matrices directly from the official Steam platform engine.
+     * Both responses are integrated, structuralized, and cached locally.
+     * </p>
+     *
+     * @param appId the physical index registration number tracking lookup metrics
+     * @return an {@link Optional} containing fully hydrated data visualization snapshots on success, or empty on failure
+     */
     @Override
     @Transactional
     public Optional<GameDto> getGame(Integer appId) {
@@ -149,6 +190,16 @@ public class EnhancedSteamDataServiceImpl implements EnhancedSteamDataService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * This implementation relies strictly on a read-only local relational lookup transaction.
+     * It maps out specific individual software nodes cataloged under an external player profile reference code.
+     * </p>
+     *
+     * @param steamId64 external unique tracking index sequence parameter matching look-ups
+     * @return list structures compiling owned game metadata details, or an empty list if no tracking records exist
+     */
     @Override
     @Transactional(readOnly = true)
     public List<OwnedGameDto> getOwnedGames(String steamId64) {

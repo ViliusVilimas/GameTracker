@@ -19,7 +19,7 @@ import java.util.function.Supplier;
  * with the external SteamSpy analytics endpoints.
  * <p>
  * This class complies with the Open/Closed Principle (OCP) by exposing configurable property placeholders
- * for remote endpoint structures, and adheres to the Single Responsibility Principle (SRP) by isolating
+ * for remote endpoint structures and adheres to the Single Responsibility Principle (SRP) by isolating
  * network resilient processing logic from the core tracking domain.
  * </p>
  *
@@ -43,6 +43,13 @@ public class SteamSpyApiServiceImpl implements SteamSpyApiService {
                 .build();
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Captures and stores responses inside the {@code gameDetails} cache layout region.
+     * Directs query parameters specifying the {@code appdetails} request constraint directive.
+     * </p>
+     */
     @Override
     @Cacheable("gameDetails")
     public Optional<SteamDtos.SteamSpyGameDetailsDto> getGameDetails(int appId) {
@@ -56,6 +63,13 @@ public class SteamSpyApiServiceImpl implements SteamSpyApiService {
                 .body(SteamDtos.SteamSpyGameDetailsDto.class));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Captures and stores responses inside the {@code top100RecentGames} cache region.
+     * Employs specialized generic type reference structures to correctly map JSON arrays into indexed summaries.
+     * </p>
+     */
     @Override
     @Cacheable("top100RecentGames")
     public Optional<Map<String, SteamDtos.SteamSpySummaryDto>> getTop100RecentGames() {
@@ -68,6 +82,13 @@ public class SteamSpyApiServiceImpl implements SteamSpyApiService {
                 .body(new ParameterizedTypeReference<Map<String, SteamDtos.SteamSpySummaryDto>>() {}));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Captures and stores responses inside the {@code gamesForGenre} cache region.
+     * Forwards explicit genre descriptive tags to map specific market segment representations.
+     * </p>
+     */
     @Override
     @Cacheable("gamesForGenre")
     public Optional<Map<String, SteamDtos.SteamSpySummaryDto>> getGamesByGenre(String genreName) {

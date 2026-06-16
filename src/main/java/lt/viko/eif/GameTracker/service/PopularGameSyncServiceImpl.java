@@ -19,7 +19,8 @@ import java.util.Optional;
 
 /**
  * Concrete implementation of the popular game synchronization engine.
- * Handles API orchestration, transaction scoping, and data trunking.
+ * This service coordinates pulling data from SteamSpy and official Steam APIs,
+ * maps them to internal domain entities, and handles transactional slicing to optimize persistence cycles.
  */
 @Service
 public class PopularGameSyncServiceImpl implements PopularGameSyncService {
@@ -32,6 +33,15 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
     private final PopularGameRepository popularGameRepository;
     private final GameRepository gameRepository;
 
+    /**
+     * Constructs the synchronization engine with necessary api services and persistence repositories.
+     *
+     * @param steamSpyApiService     the external api client for retrieving trendy game summaries and metadata
+     * @param steamApiService        the external api client for retrieving global telemetry metrics like achievements
+     * @param dataPersistenceService the orchestration layer facilitating safe cross-entity structural saving operations
+     * @param popularGameRepository  the repository abstraction managing the leaderboard entity context
+     * @param gameRepository          the repository abstraction managing primary title data structures
+     */
     public PopularGameSyncServiceImpl(SteamSpyApiService steamSpyApiService,
                                       SteamApiService steamApiService,
                                       DataPersistenceService dataPersistenceService,
@@ -44,6 +54,14 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
         this.gameRepository = gameRepository;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * This implementation manages the top-level orchestration transaction. It begins by clearing the previous
+     * snapshot historical records. Then, it iterates through external api data logs, streaming standalone items
+     * into isolated sub-transactions up to a fixed rank cap of 100.
+     * </p>
+     */
     @Override
     @Transactional
     public void syncTop100Games() {
@@ -83,6 +101,16 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
 
     /**
      * Isolated transactional processing unit for transforming single game items.
+     * <p>
+     * Employs {@link Propagation#REQUIRES_NEW} to ensure that any processing or integration failure
+     * on an isolated title context will not compromise or roll back the rest of the execution batch.
+     * If advanced details are missing from downstream providers, a baseline configuration fallback strategy is deployed.
+     * </p>
+     *
+     * @param appId    the internal/external software registry index tracker
+     * @param gameData the summary dataset provided by the trending aggregator response block
+     * @param rank     the relative position score achieved within the trending dataset array
+     * @param today    the system evaluation sequence execution timestamp tracking code
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void processGameEntry(Integer appId, SteamDtos.SteamSpySummaryDto gameData, int rank, LocalDate today) {
@@ -107,6 +135,16 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
         popularGameRepository.save(popularGame);
     }
 
+    /**
+     * Extracts, sorts, and limits categorical tag labels for a target game profile.
+     * <p>
+     * Analyzes tag weights, limits the list to the top 5 most prominent descriptions,
+     * and maps them via the persistence pipeline.
+     * </p>
+     *
+     * @param game    the managed entity structure instance
+     * @param details the external structural response packet containing tag mappings
+     */
     private void processGameCategories(Game game, SteamDtos.SteamSpyGameDetailsDto details) {
         if (details.tags() != null && !details.tags().isEmpty()) {
             List<String> categoryNames = new ArrayList<>(details.tags().keySet());
@@ -118,6 +156,14 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
         }
     }
 
+    /**
+     * Fallback construction mechanic parsing minimized profile fields when deep analysis metadata is unavailable.
+     * Checks database history before instantiating safe structural properties with safe string caps.
+     *
+     * @param appId    the software index identifier key
+     * @param gameData the baseline metadata envelope structure
+     * @return a verified persistent or newly instantiated baseline {@link Game} node
+     */
     private Game fallbackToBasicGame(Integer appId, SteamDtos.SteamSpySummaryDto gameData) {
         return gameRepository.findById(appId).orElseGet(() -> {
             Game newGame = new Game();
@@ -129,6 +175,12 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
         });
     }
 
+    /**
+     * Dispatches external lookups to resolve percentage data points for specialized achievement models.
+     * Safe failures inside ensure network connection issues don't drop structural processing steps.
+     *
+     * @param appId the unique tracking configuration lookup index parameter
+     */
     private void fetchAndApplyAchievements(Integer appId) {
         try {
             Optional<SteamDtos.GlobalAchievementsRoot> achievementsData =
@@ -150,11 +202,22 @@ public class PopularGameSyncServiceImpl implements PopularGameSyncService {
         }
     }
 
+    /**
+     * Truncates popular table rows ahead of incoming routine sequence metrics.
+     * Uses an isolated transaction loop context block to commit the clean state efficiently.
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void clearPriorEntries() {
         popularGameRepository.deleteAll();
     }
 
+    /**
+     * Safety tool ensuring text strings fit within strict db column bounds without throwing fatal exceptions.
+     *
+     * @param value     the raw unvetted input string property
+     * @param maxLength the ceiling index boundary setting for the target column field
+     * @return the truncated safe variant of the string, or the string itself if under limits
+     */
     private String truncate(String value, int maxLength) {
         if (value == null) {
             return null;

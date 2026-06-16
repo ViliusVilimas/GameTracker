@@ -24,10 +24,6 @@ import java.util.stream.StreamSupport;
 /**
  * Concrete implementation orchestrating communications with remote outbound Steam Web API endpoints.
  * Provides abstracted JSON schema traversal, standard DTO transformations, and performance caching layers.
- * * <p>Adheres to SRP by abstracting lower-level JSON mapping routines away from client network routines.</p>
- *
- * @author GameTracker Team
- * @version 2.1
  */
 @Service
 public class SteamApiServiceImpl implements SteamApiService {
@@ -59,6 +55,13 @@ public class SteamApiServiceImpl implements SteamApiService {
         this.mapper = mapper;
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * This implementation reaches out to the {@code /ISteamUser/GetPlayerSummaries/v2/} endpoint
+     * using the injected API token key to return raw player visibility metrics.
+     * </p>
+     */
     @Override
     public Optional<SteamDtos.SteamUserDto> getPlayerSummaries(String steamId) {
         try {
@@ -81,6 +84,13 @@ public class SteamApiServiceImpl implements SteamApiService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Results are cached inside the {@code ownedGames} cache region. Interacts directly
+     * with the {@code /IPlayerService/GetOwnedGames/v0001/} HTTP routing pipeline.
+     * </p>
+     */
     @Override
     @Cacheable("ownedGames")
     public Optional<SteamDtos.OwnedGamesRoot> getOwnedGames(String steamId, boolean includeAppInfo, boolean includeFreeGames) {
@@ -97,6 +107,13 @@ public class SteamApiServiceImpl implements SteamApiService {
                 .body(SteamDtos.OwnedGamesRoot.class));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Results are cached inside the {@code recentlyPlayedGames} cache region. Interacts directly
+     * with the {@code /IPlayerService/GetRecentlyPlayedGames/v0001/} remote endpoint.
+     * </p>
+     */
     @Override
     @Cacheable("recentlyPlayedGames")
     public Optional<SteamDtos.RecentlyPlayedRoot> getRecentlyPlayedGames(String steamId, Integer count) {
@@ -111,6 +128,13 @@ public class SteamApiServiceImpl implements SteamApiService {
                 .body(SteamDtos.RecentlyPlayedRoot.class));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Results are cached inside the {@code globalAchievementPercentagesForApp} cache region. Interacts directly
+     * with the {@code /ISteamUserStats/GetGlobalAchievementPercentagesForApp/v0002/} API path.
+     * </p>
+     */
     @Override
     @Cacheable("globalAchievementPercentagesForApp")
     public Optional<SteamDtos.GlobalAchievementsRoot> getGlobalAchievementPercentagesForApp(String appId) {
@@ -123,6 +147,14 @@ public class SteamApiServiceImpl implements SteamApiService {
                 .body(SteamDtos.GlobalAchievementsRoot.class));
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Results are cached inside the {@code userAchievements} cache region. This routine fetches user logs
+     * from {@code /ISteamUserStats/GetPlayerAchievements/v0001/}, requests localization blueprints from the
+     * schema subsystem, and synthesizes them into an aggregated DTO.
+     * </p>
+     */
     @Override
     @Cacheable("userAchievements")
     public Optional<GameAchievementsDto> getUserAchievements(String appId, String steamId, String language) {
@@ -152,6 +184,13 @@ public class SteamApiServiceImpl implements SteamApiService {
         }
     }
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Results are cached inside the {@code gameSchema} cache region. Dispatches requests to
+     * {@code /ISteamUserStats/GetSchemaForGame/v2/} targeting language-specific configurations.
+     * </p>
+     */
     @Override
     @Cacheable("gameSchema")
     public Optional<String> getGameSchema(String appId, String language) {
@@ -176,6 +215,12 @@ public class SteamApiServiceImpl implements SteamApiService {
     /**
      * Isolated processing parser that maps raw JSON inputs into domain DTO projections.
      * Optimized cross-reference lookup using a Map layout to establish O(N + M) complexity efficiency.
+     *
+     * @param appId          the target application indexing token code
+     * @param rawUserJson    the raw achievement progress data payload received for the individual user
+     * @param rawSchemaJson  the localized global specification map defining display names and details
+     * @return a mapped and calculated {@link GameAchievementsDto} detailing progress states
+     * @throws Exception if an issue occurs parsing structural Jackson tree properties
      */
     private GameAchievementsDto processAchievementsPayload(String appId, String rawUserJson, String rawSchemaJson) throws Exception {
         JsonNode root = mapper.readTree(rawUserJson);
@@ -184,7 +229,6 @@ public class SteamApiServiceImpl implements SteamApiService {
         JsonNode playerAchievements = root.path("playerstats").path("achievements");
         JsonNode schemaAchievements = schemaRoot.path("game").path("availableGameStats").path("achievements");
 
-        // O(M) conversion to lookup dictionary, preventing previous O(N * M) performance degradation
         Map<String, JsonNode> schemaMap = StreamSupport.stream(schemaAchievements.spliterator(), false)
                 .collect(Collectors.toMap(
                         node -> node.path("name").asText(),
@@ -217,6 +261,13 @@ public class SteamApiServiceImpl implements SteamApiService {
         return new GameAchievementsDto(appId, gameName, result, playerAchievements.size(), completedAchievements);
     }
 
+    /**
+     * Evaluates RestClient network layer communication exceptions.
+     * Gracefully captures HTTP 400 anomalies caused by unconfigured game telemetry parameters on Steam servers.
+     *
+     * @param appId the application indexing lookup parameter
+     * @param e     the captured downstream network client exception reference
+     */
     private void handleRestClientException(String appId, RestClientResponseException e) {
         String responseBody = e.getResponseBodyAsString();
         if (e.getStatusCode().value() == 400 && responseBody != null && responseBody.contains(noStatsErrorMessage)) {
@@ -226,6 +277,13 @@ public class SteamApiServiceImpl implements SteamApiService {
         }
     }
 
+    /**
+     * Wraps execution blocks in safe handling boundaries to intercept runtime and web client exceptions.
+     *
+     * @param <T>        the return type mapping structure contained by the payload
+     * @param clientCall the functional execution routine representing the remote API interaction
+     * @return an {@link Optional} containing data payloads on success, or empty if a failure occurs
+     */
     private <T> Optional<T> executeSafe(Supplier<T> clientCall) {
         try {
             return Optional.ofNullable(clientCall.get());
