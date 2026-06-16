@@ -1,4 +1,4 @@
-Feature: Steam profile linking and user information retrieval
+Feature: Steam profile linking
 
   Scenario: Link Steam profile to existing user
     Given a user exists with username "testuserlinking"

@@ -100,9 +100,4 @@ public class RegisterSteps {
         assertEquals(statusCode, response.getStatusCode());
     }
 
-    @Then("the register response should contain message {string}")
-    public void response_should_contain_message(String message) {
-        String actual = response.jsonPath().getString("data.message");
-        assertEquals(message, actual);
-    }
 }

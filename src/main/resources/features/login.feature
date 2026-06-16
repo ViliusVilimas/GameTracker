@@ -1,6 +1,6 @@
 Feature: User Login
 
-  Rule: Input Validation and Authentication
+  Rule: Input Validation
   Scenario Outline: Login attempt results
   Given I have a login request with username "<username>" and password "<password>"
   When I send a POST request to login endpoint "/api/users/login"
