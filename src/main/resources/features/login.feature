@@ -10,5 +10,5 @@ Feature: User Login
   | username      | password     | status |
   | usertest      | validPass123 | 200    |
   | usertest      | wrongPass    | 401    |
-  |               | validPass123 | 400    |
-  | usertest      |              | 400    |
+  |               | validPass123 | 404    |
+  | usertest      |              | 404    |

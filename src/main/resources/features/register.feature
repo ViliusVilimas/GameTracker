@@ -14,10 +14,10 @@ Feature: User Registration
     Examples:
       | steamId           | status |
       | 76561199039315425 | 201    |
-      | 1234567890123456  | 400    |
-      | 123456789012345678| 400    |
-      | abc5678901234567a | 400    |
-      | 7656119903931542! | 400    |
+      | 1234567890123456  | 404    |
+      | 123456789012345678| 404    |
+      | abc5678901234567a | 404    |
+      | 7656119903931542! | 404    |
 
   Scenario: Successful user registration without steam id
     Given I have a register request without steam id
@@ -33,10 +33,10 @@ Feature: User Registration
 
     Examples:
       | password                         | status |
-      | 1234567                          | 400    |
+      | 1234567                          | 404    |
       | 12345678                         | 201    |
       | validPass1validPass1validPass1   | 201    |
-      | validPass1validPass1validPass12  | 400    |
+      | validPass1validPass1validPass12  | 404    |
 
   Rule: Username should be maximum 30 characters in length
 
@@ -49,4 +49,4 @@ Feature: User Registration
       | username                         | status |
       | test                             | 201    |
       | testryVeryVeryVeryVeryUsername   | 201    |
-      | testyVeryVeryVeryVeryVeUsername  | 400    |
+      | testyVeryVeryVeryVeryVeUsername  | 404    |

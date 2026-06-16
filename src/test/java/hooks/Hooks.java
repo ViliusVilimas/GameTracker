@@ -2,6 +2,7 @@
 package hooks;
 
 import io.cucumber.java.Before;
+import io.restassured.RestAssured;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.annotation.Rollback;
@@ -9,8 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 import lt.viko.eif.GameTracker.repository.SteamLoginRepository;
 
     @SpringBootTest
-    @Transactional
-    @Rollback
     public class Hooks {
 
         @Autowired
@@ -18,5 +17,7 @@ import lt.viko.eif.GameTracker.repository.SteamLoginRepository;
 
         @Before
         public void setup() {
-            steamLoginRepository.deleteByNameStartingWith( "test");}
+            RestAssured.baseURI = "http://localhost:8080";
+            steamLoginRepository.deleteByNameStartingWith( "test");
+        }
     }

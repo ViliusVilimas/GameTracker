@@ -54,6 +54,37 @@ public class RegisterSteps {
             }
             """.formatted(username);
     }
+    @Given("a registered user exists with username {string} and password {string}")
+    public void registeredUserExists(String username, String password) {
+        String body = """
+        {
+            "username": "%s",
+            "password": "%s"
+        }
+        """.formatted(username, password);
+
+        given()
+                .contentType("application/json")
+                .body(body)
+                .when()
+                .post("/api/users/register");
+    }
+
+    @When("I register another user with username {string} and password {string}")
+    public void registerAnotherUser(String username, String password) {
+        requestBody = """
+        {
+            "username": "%s",
+            "password": "%s"
+        }
+        """.formatted(username, password);
+
+        response = given()
+                .contentType("application/json")
+                .body(requestBody)
+                .when()
+                .post("/api/users/register");
+    }
 
     @When("I send a POST request to register endpoint {string}")
     public void i_send_post_request(String endpoint) {
@@ -61,7 +92,7 @@ public class RegisterSteps {
                 .contentType("application/json")
                 .body(requestBody)
                 .when()
-                .post("http://localhost:8080" + endpoint);
+                .post(endpoint);
     }
 
     @Then("the register response status should be {int}")

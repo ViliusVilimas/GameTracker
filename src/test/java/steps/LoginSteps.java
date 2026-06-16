@@ -26,7 +26,7 @@ public class LoginSteps {
                 .contentType("application/json")
                 .body(requestBody)
                 .when()
-                .post("http://localhost:8080" + endpoint);
+                .post(endpoint);
     }
 
     @Then("the login response status should be {int}")
