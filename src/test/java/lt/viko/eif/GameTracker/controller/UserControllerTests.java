@@ -59,11 +59,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Register endpoint tests")
+    @DisplayName("Register endpoint testai")
     class RegisterTests {
 
         @Test
-        @DisplayName("Should return CREATED status when registration is successful")
+        @DisplayName("Jei registracija pavyko, turėtų būti grąžintas statusas „CREATED“")
         void register_Success_ReturnsCreated() {
             UserRequestDtos.RegistrationRequest request =
                     new UserRequestDtos.RegistrationRequest("testuser", "password123", "12345678901234567");
@@ -77,7 +77,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return CONFLICT status when username already exists")
+        @DisplayName("Jei vartotojo vardas jau egzistuoja, turėtų grąžinti statusą „CONFLICT“")
         void register_UsernameExists_ReturnsConflict() {
             UserRequestDtos.RegistrationRequest request =
                     new UserRequestDtos.RegistrationRequest("existinguser", "password123", null);
@@ -91,7 +91,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return INTERNAL_SERVER_ERROR on unexpected exception")
+        @DisplayName("Jei įvyksta netikėta išimtis, turėtų būti grąžinta INTERNAL_SERVER_ERROR")
         void register_UnexpectedException_ReturnsServerError() {
             UserRequestDtos.RegistrationRequest request =
                     new UserRequestDtos.RegistrationRequest("testuser", "password123", null);
@@ -106,11 +106,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Login endpoint tests")
+    @DisplayName("Login endpoint testai")
     class LoginTests {
 
         @Test
-        @DisplayName("Should return OK with user info on successful login")
+        @DisplayName("Sėkmingai prisijungus turėtų būti grąžintas „OK“ su vartotojo informacija")
         void login_ValidCredentials_ReturnsOkWithUserInfo() {
             UserRequestDtos.LoginRequest request =
                     new UserRequestDtos.LoginRequest("testuser", "password123");
@@ -125,7 +125,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return UNAUTHORIZED on invalid credentials")
+        @DisplayName("Jei prisijungimo duomenys neteisingi, turėtų būti grąžintas pranešimas „UNAUTHORIZED“")
         void login_InvalidCredentials_ReturnsUnauthorized() {
             UserRequestDtos.LoginRequest request =
                     new UserRequestDtos.LoginRequest("testuser", "wrongpassword");
@@ -138,7 +138,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return INTERNAL_SERVER_ERROR on exception during login")
+        @DisplayName("Jei prisijungimo metu kyla išimtis, turėtų būti grąžinta INTERNAL_SERVER_ERROR")
         void login_Exception_ReturnsServerError() {
             UserRequestDtos.LoginRequest request =
                     new UserRequestDtos.LoginRequest("testuser", "password123");
@@ -152,11 +152,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Get user info endpoint tests")
+    @DisplayName("Get user info endpoint testai")
     class GetUserInfoTests {
 
         @Test
-        @DisplayName("Should return OK with user info when user exists")
+        @DisplayName("Jei vartotojas egzistuoja, turėtų grąžinti „OK“ su vartotojo informacija")
         void getUserInfo_UserExists_ReturnsOkWithInfo() {
             String username = "testuser";
             UserInfoDto userInfo = mock(UserInfoDto.class);
@@ -170,7 +170,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return NOT_FOUND when user does not exist")
+        @DisplayName("Jei vartotojo nėra, turėtų grąžinti NOT_FOUND")
         void getUserInfo_UserNotFound_ReturnsNotFound() {
             String username = "nonexistent";
 
@@ -183,11 +183,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Link Steam profile endpoint tests")
+    @DisplayName("Link Steam profile endpoint testai")
     class LinkSteamProfileTests {
 
         @Test
-        @DisplayName("Should return OK when Steam profile is linked successfully")
+        @DisplayName("Jei „Steam“ profilis susietas sėkmingai, turėtų būti grąžintas „OK“")
         void linkSteamProfile_Success_ReturnsOk() {
             String username = "testuser";
             UserRequestDtos.LinkSteamRequest request =
@@ -202,7 +202,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return INTERNAL_SERVER_ERROR when linking fails")
+        @DisplayName("Jei susiejimas nepavyksta, turėtų būti grąžinta klaida „INTERNAL_SERVER_ERROR“")
         void linkSteamProfile_Failure_ReturnsServerError() {
             String username = "testuser";
             UserRequestDtos.LinkSteamRequest request =
@@ -218,7 +218,7 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Get Steam user endpoint tests")
+    @DisplayName("Get Steam user endpoint testai")
     class GetSteamUserTests {
 
         @Test
@@ -235,7 +235,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return NOT_FOUND when Steam user does not exist")
+        @DisplayName("Jei „Steam“ vartotojo nėra, turėtų būti grąžintas NOT_FOUND")
         void getSteamUser_UserNotFound_ReturnsNotFound() {
             String steamId = "12345678901234567";
 
@@ -248,11 +248,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("Get owned games endpoint tests")
+    @DisplayName("Get owned games endpoint testai")
     class GetOwnedGamesTests {
 
         @Test
-        @DisplayName("Should return OK with games list")
+        @DisplayName("Turėtų grąžinti „OK“ su žaidimų sąrašu")
         void getOwnedGames_Success_ReturnsOkWithGames() {
             String steamId = "12345678901234567";
             List<OwnedGameDto> games = List.of(mock(OwnedGameDto.class), mock(OwnedGameDto.class));
@@ -265,7 +265,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return OK with empty list when no games owned")
+        @DisplayName("Jei žaidėjų sąrašas tuščias, turėtų grąžinti „OK“")
         void getOwnedGames_NoGames_ReturnsOkWithEmptyList() {
             String steamId = "12345678901234567";
 
@@ -277,7 +277,7 @@ class UserControllerTests {
         }
 
         @Test
-        @DisplayName("Should return INTERNAL_SERVER_ERROR on exception")
+        @DisplayName("Išimtinio atvejo atveju turėtų grąžinti INTERNAL_SERVER_ERROR")
         void getOwnedGames_Exception_ReturnsServerError() {
             String steamId = "12345678901234567";
 
@@ -291,11 +291,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("HypermediaResponse tests")
+    @DisplayName("HypermediaResponse testas")
     class HypermediaResponseTests {
 
         @Test
-        @DisplayName("Should store data and links correctly")
+        @DisplayName("Turėtų teisingai saugoti duomenis ir nuorodas")
         void hypermediaResponse_StoresDataAndLinks() {
             String testData = "test data";
             UserController.HypermediaResponse<String> response =
@@ -312,11 +312,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("ApiError tests")
+    @DisplayName("ApiError testas")
     class ApiErrorTests {
 
         @Test
-        @DisplayName("Should store error message correctly")
+        @DisplayName("Turėtų teisingai išsaugoti klaidos pranešimą")
         void apiError_StoresErrorMessage() {
             String errorMessage = "Something went wrong";
             UserController.ApiError apiError = new UserController.ApiError(errorMessage);
@@ -326,11 +326,11 @@ class UserControllerTests {
     }
 
     @Nested
-    @DisplayName("ApiMessage tests")
+    @DisplayName("ApiMessage testai")
     class ApiMessageTests {
 
         @Test
-        @DisplayName("Should store message correctly")
+        @DisplayName("Turėtų teisingai išsaugoti pranešimą")
         void apiMessage_StoresMessage() {
             String message = "Operation successful";
             UserController.ApiMessage apiMessage = new UserController.ApiMessage(message);
