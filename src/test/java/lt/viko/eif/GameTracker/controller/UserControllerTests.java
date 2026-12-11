@@ -222,7 +222,7 @@ class UserControllerTests {
     class GetSteamUserTests {
 
         @Test
-        @DisplayName("Should return OK with Steam user data when found")
+        @DisplayName("Jei bus rasti „Steam“ vartotojo duomenys, turėtų grąžinti „OK“")
         void getSteamUser_UserExists_ReturnsOk() {
             String steamId = "12345678901234567";
             SteamDtos.SteamUserDto steamUser = mock(SteamDtos.SteamUserDto.class);
