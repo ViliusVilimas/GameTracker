@@ -53,6 +53,7 @@ public class SteamApiController {
      * @param uriInfo injected infrastructure context allowing absolute target path assembly maps
      * @return a JAX-RS {@link Response} envelope containing the targeted hypermedia wrapped profile model
      */
+
     @GET
     @Path("/player")
     @Produces(MediaType.APPLICATION_JSON)
