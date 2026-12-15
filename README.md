@@ -14,9 +14,10 @@ Game Tracker
 		- Palyginti dviejų Steam naudotojų profilius, turimus žaidimus ir žaidimo laiką.
 		- Peržiūrėti bendrą žaidimų statistiką.
 
-	Komandos nariai ir atsakomybių pasiskirstymas:
+	Komandos nariai ir atsakomybių pasiskirstymas šiame projekte:
 	Vilius Vilimas - backend, steam api, Unit testai, API testai.
 	Ksenija Perechrest - frontend vue, Unit testai, dokumentacija.
+	Asmenys, su kuriais buvo kurta sistema:
 	Agnė Gaižutytė - duomenų bazė, frontend vue.
 	Austėja Talalaitė - backend, testavimas.
 
