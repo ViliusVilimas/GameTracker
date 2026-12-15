@@ -1,0 +1,453 @@
+{
+  "info": {
+    "_postman_id": "73e54292-a633-42f2-a8bd-a51b357f6569",
+    "name": "GameTracker API testai",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "54870876",
+    "_collection_link": "https://go.postman.co/collection/54870876-73e54292-a633-42f2-a8bd-a51b357f6569?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Registruoti naują vartotoją (Sėkmės atvejis)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Sugeneruojamas unikalus vartotojo vardas, kad rinkinį būtų galima paleisti pakartotinai",
+              "const uname = 'testuser_' + Date.now();",
+              "pm.collectionVariables.set('username', uname);",
+              "console.log('Sugeneruotas vartotojo vardas:', uname);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 201 Sukurta', () => pm.response.to.have.status(201));",
+              "pm.test('Yra sėkmės pranešimas', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data.message).to.eql('User account registered successfully!');",
+              "});",
+              "pm.test('Yra HATEOAS self ir login nuorodos', () => {",
+              "    const links = pm.response.json()._links;",
+              "    pm.expect(links).to.have.property('self');",
+              "    pm.expect(links).to.have.property('login');",
+              "});",
+              "pm.test('Prisijungimo nuoroda nurodo į /api/users/login', () => {",
+              "    pm.expect(pm.response.json()._links.login).to.include('/api/users/login');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"steamId\": \"{{steamId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "register"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "02 - Registruoti pasikartojantį vartotojo vardą (409 Konfliktas)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 409 Konfliktas', () => pm.response.to.have.status(409));",
+              "pm.test('Grąžintas klaidos pranešimas', () => {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.have.property('error');",
+              "    pm.expect(body.error).to.be.a('string').and.not.empty;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"steamId\": \"{{steamId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/register",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "register"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "03 - Prisijungti su teisingais duomenimis (200 OK)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Grąžintas vartotojo duomenų paketas', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data).to.be.an('object');",
+              "});",
+              "pm.test('Yra HATEOAS self ir profileDetails nuorodos', () => {",
+              "    const links = pm.response.json()._links;",
+              "    pm.expect(links).to.have.all.keys('self', 'profileDetails');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "04 - Prisijungti su neteisingais duomenimis (401 Neautorizuota)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 401 Neautorizuota', () => pm.response.to.have.status(401));",
+              "pm.test('Klaidos turinys apibūdina neatitikimą', () => {",
+              "    pm.expect(pm.response.json().error).to.include('Invalid');",
+              "});",
+              "pm.test('Nėra nutekėjusių vartotojo duomenų', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('data');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"WrongPassword!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "login"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "05 - Gauti neegzistuojantį vartotoją (404 Nerasta)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 404 Nerasta', () => pm.response.to.have.status(404));",
+              "pm.test('Grąžintas struktūrizuotas klaidos pranešimas', () => {",
+              "    pm.expect(pm.response.json().error).to.include('not found');",
+              "});",
+              "pm.test('Klaidos atveju nėra nutekėjusių _links', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('_links');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/users/definitelynotauser999",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "definitelynotauser999"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "06 - Susieti Steam profilį (200 OK + HATEOAS)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Grąžintas sėkmės pranešimas', () => {",
+              "    pm.expect(pm.response.json().data.message)",
+              "        .to.eql('Steam profile linked successfully');",
+              "});",
+              "pm.test('Yra self ir userProfile navigacinės nuorodos', () => {",
+              "    const links = pm.response.json()._links;",
+              "    pm.expect(links).to.have.all.keys('self', 'userProfile');",
+              "    pm.expect(links.userProfile).to.include('/api/users/');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"steamId\": \"76561198000000002\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/users/{{username}}/link-steam",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "users",
+            "{{username}}",
+            "link-steam"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "07 - Steam žaidėjas be steamId (400 Blogas prašymas)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 400 Blogas prašymas', () => pm.response.to.have.status(400));",
+              "pm.test('Klaida aiškiai nurodo trūkstamą steamId', () => {",
+              "    pm.expect(pm.response.json().error.toLowerCase()).to.include('steamid');",
+              "});",
+              "pm.test('Klaidos atveju nėra nutekėjusių _links', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('_links');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/steam/player",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "steam",
+            "player"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "08 - SteamSpy Top 100 (200 OK + Šablono nuoroda)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('Duomenų rinkinys yra netuščias objektas', () => {",
+              "    const json = pm.response.json();",
+              "    pm.expect(json.data).to.be.an('object');",
+              "    pm.expect(Object.keys(json.data).length).to.be.greaterThan(0);",
+              "});",
+              "pm.test('Yra self ir gameDetailsTemplate nuorodos', () => {",
+              "    const links = pm.response.json()._links;",
+              "    pm.expect(links).to.have.all.keys('self', 'gameDetailsTemplate');",
+              "});",
+              "pm.test('Šablone yra {appId} vietos žymeklis', () => {",
+              "    pm.expect(pm.response.json()._links.gameDetailsTemplate)",
+              "        .to.include('{appId}');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/steamspy/top100",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "steamspy",
+            "top100"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "09 - SteamSpy žanras be name (400 Blogas prašymas)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Būsena yra 400 Blogas prašymas', () => pm.response.to.have.status(400));",
+              "pm.test('Klaidos turinys nurodo, kad name yra privalomas', () => {",
+              "    pm.expect(pm.response.json().error).to.include('name');",
+              "});",
+              "pm.test('Klaidos atveju nėra nutekėjusių _links', () => {",
+              "    pm.expect(pm.response.json()).to.not.have.property('_links');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/steamspy/genre",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "steamspy",
+            "genre"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "password",
+      "value": "SecurePass123!"
+    },
+    {
+      "key": "steamId",
+      "value": "76561198000000001"
+    },
+    {
+      "key": "username",
+      "value": ""
+    }
+  ]
+}
